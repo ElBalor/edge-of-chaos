@@ -55,10 +55,10 @@ the bug was mine, not the model's:
 - The gate threshold was hard-coded at `0.30` in **normalised** units. Mean
   absolute 100-bar move in this data is `0.219`, so `0.30` sat above the median
   signal and produced 70% flat, 18 orders. The policy was never exercised.
-- Sharpe and Omega were annualised inconsistently, so they disagreed with each
-  other.
+- Sharpe annualised 56 episodes as if they were 365 calendar days, so it
+  argued with Omega instead of with the news.
 
-I deleted that result rather than explain it away. The replacement is
+I withdrew that result rather than explain it away. The replacement is
 `vanta_replay_v2.py`: it holds the position for the 100 bars the model actually
 predicts, marks to market on the ten official sparse points, pays **your**
 friction (0.03% spread per leg, 10.95% APR carry), clamps leverage to the crypto
