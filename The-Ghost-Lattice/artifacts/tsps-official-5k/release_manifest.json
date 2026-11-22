@@ -22,8 +22,8 @@
     },
     "VANTA_GRANT_ISSUE.md": {
       "path": "code/tsps_integration/VANTA_GRANT_ISSUE.md",
-      "bytes": 3555,
-      "sha256": "ecbaf30f511ecc59ad2de99a804a2933718971aaca6a4c60947a85b5656cc4bf"
+      "bytes": 4157,
+      "sha256": "27e0b90446c16dd9b4aa498f4acd82e212447fd2b1c9eeafd9e8b162c0701f8a"
     },
     "vanta_config.example.json": {
       "path": "code/tsps_integration/vanta_config.example.json",
@@ -45,7 +45,10 @@
     "vanta_replay_v2.json": {
       "bytes": 34064,
       "sha256": "c511eeac44e372bbe7c6e4679d3408385c79e4b7d06cab0d813ec062d9191fc7",
-      "supersedes": ["vanta_official_audit.json", "vanta_adaptive_eval.json"],
+      "supersedes": [
+        "vanta_official_audit.json",
+        "vanta_adaptive_eval.json"
+      ],
       "why": "earlier replays scored a 100-bar forecast against a single 5-minute bar; this one holds the horizon the model predicts"
     }
   },
