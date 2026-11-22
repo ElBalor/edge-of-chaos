@@ -79,7 +79,7 @@ burn before spending any of it:
 
 | Item | Amount |
 |---|---|
-| Testnet netuid 3 registration burn | dynamic, checked live |
+| Testnet netuid 116 registration burn | dynamic, checked live |
 | Mainnet netuid 8 registration burn | dynamic, checked live |
 | Buffer for burn fluctuation | remainder |
 

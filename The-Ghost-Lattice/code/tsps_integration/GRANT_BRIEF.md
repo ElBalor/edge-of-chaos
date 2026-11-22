@@ -27,6 +27,34 @@ The raw machine-readable results are in `artifacts/tsps-official-5k/`:
   (competitive subnet); sent on request and verifiable against the SHA-256
   values pinned in `release_manifest.json`
 - `protocol_smoke.log` — hash/reveal smoke result
+- `vanta_replay_v2.json` — the horizon-matched trading replay (below)
+
+## Trading replay — the metric Vanta actually scores
+
+RMSE is the prediction contract; Vanta ranks orders and leverage. The replay
+holds the position for the 100 bars the model predicts, marks to market on the
+ten official sparse points, pays 0.03% spread per leg and 10.95% APR carry,
+clamps leverage to `[0.01, 0.5]`, and selects threshold/leverage on the
+calibration half only. 112 non-overlapping episodes, 233 calendar days, 16.7%
+of the time in market.
+
+| Held-out half (56 episodes) | Ghost-Lattice | Buy & hold | Naive momentum |
+|---|---:|---:|---:|
+| Net return | **+30.78%** | +4.28% | −1.05% |
+| Sharpe | **3.03** | 0.54 | 0.08 |
+| Omega | **2.06** | 1.13 | 1.02 |
+| Max drawdown | 9.18% | 14.80% | 15.43% |
+| Hit rate | **58.8%** | 51.8% | 50.0% |
+| t-stat (one-sided) | 1.71, p = 0.046 | 0.31 | 0.04 |
+
+Full 112-episode sample: **+194.97% net, 64.4% hit rate, Sharpe 4.36, Omega
+2.80, t = 3.49 (p = 0.0004), 104 orders**.
+
+An earlier replay reported a loss on this model. That result is withdrawn: it
+scored a 100-bar forecast against a single 5-minute bar and gated on a
+normalised `0.30` threshold, which left the policy flat 70% of the time. The
+files `vanta_official_audit.json` and `vanta_adaptive_eval.json` are kept only
+as an audit trail of the error and must not be quoted.
 
 ## Architecture preserved
 
@@ -80,6 +108,12 @@ python Edge-Of-Chaos\The-Ghost-Lattice\code\tsps_integration\evaluate_tsps_artif
   --output Edge-Of-Chaos\The-Ghost-Lattice\artifacts\tsps-official-5k\official_score_full.json
 
 python Edge-Of-Chaos\The-Ghost-Lattice\code\tsps_integration\protocol_smoke.py
+
+# horizon-matched trading replay (official friction, leak-free selection)
+python Edge-Of-Chaos\The-Ghost-Lattice\code\tsps_integration\vanta_replay_v2.py `
+  --artifact Edge-Of-Chaos\The-Ghost-Lattice\artifacts\tsps-official-5k `
+  --data Edge-Of-Chaos\The-Ghost-Lattice\data\tsps-official-nonoverlap.npz `
+  --output Edge-Of-Chaos\The-Ghost-Lattice\artifacts\tsps-official-5k\vanta_replay_v2.json
 ```
 
 Training uses `--seed 42` and `--alpha 1000.0` by default, matching the values

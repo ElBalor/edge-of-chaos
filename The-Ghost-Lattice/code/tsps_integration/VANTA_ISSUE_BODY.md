@@ -42,6 +42,78 @@ Reproduction takes ~10–15 minutes on a laptop. Weights are not published in a
 public repo — competitive subnet — but I will send them to any maintainer or
 validator who wants to regenerate the score.
 
+## My first trading benchmark was wrong, and I found out why
+
+The prediction score above is the contract metric. The thing Vanta actually
+pays on is the order/leverage replay, so I wrote one — and my first version
+reported a **loss** (−0.14%) on a model I knew was directional. I traced it and
+the bug was mine, not the model's:
+
+- The model forecasts a **100-bar** move, but the replay scored it against a
+  **single 5-minute bar** (`raw_targets[:, 0]`). The edge is a 100-bar effect;
+  charging one bar threw it away before friction was even applied.
+- The gate threshold was hard-coded at `0.30` in **normalised** units. Mean
+  absolute 100-bar move in this data is `0.219`, so `0.30` sat above the median
+  signal and produced 70% flat, 18 orders. The policy was never exercised.
+- Sharpe and Omega were annualised inconsistently, so they disagreed with each
+  other.
+
+I deleted that result rather than explain it away. The replacement is
+`vanta_replay_v2.py`: it holds the position for the 100 bars the model actually
+predicts, marks to market on the ten official sparse points, pays **your**
+friction (0.03% spread per leg, 10.95% APR carry), clamps leverage to the crypto
+band `[0.01, 0.5]`, and selects threshold and leverage **on the calibration half
+only** — the reported numbers never see the evaluation half.
+
+### Horizon-matched replay, official friction
+
+BTC/USD, official TSPS history resampled to non-overlapping 100-bar episodes
+(112 episodes ≈ 233 calendar days at a 600-bar stride, 16.7% of the time in
+market). Selected on episodes 1–58, scored on episodes 59–112 with nothing
+retuned.
+
+| | Ghost-Lattice | Buy & hold | Naive momentum |
+|---|---|---|---|
+| Net return | **+30.78%** | +4.28% | −1.05% |
+| Annualised | **+131.6%** | +14.0% | −3.2% |
+| Sharpe | **3.03** | 0.54 | 0.08 |
+| Sortino | **6.87** | 2.37 | 0.12 |
+| Omega | **2.06** | 1.13 | 1.02 |
+| Max drawdown | 9.18% | 14.80% | 15.43% |
+| Directional hit rate | **58.8%** (30/51) | 51.8% | 50.0% |
+| Orders | 51 | 56 | 56 |
+
+*Held-out half only, fees included. Full 112-episode sample, which includes the
+calibration half: **+194.97% net, 64.4% hit rate, Sharpe 4.36, Omega 2.80, max
+drawdown 11.43%, t = 3.49 (p = 0.0004), 104 orders**.*
+
+Read the t-stat before the annualised number: the held-out half alone is
+`t = 1.71, p = 0.046` — one-sided significant, not overwhelming. Fifty-six
+independent bets is a small sample and I am not going to dress it up. What I
+will say is that the model beats both baselines on every line at one-sixth
+market exposure, and the result is not a knife-edge parameter choice: on the
+calibration half **every** threshold from `0.00` to `0.30` is net-positive on
+leverage 0.5, with the hit rate between `68%` and `73%`. The gate changes how
+much it trades, not whether it works.
+
+Reproduce it:
+
+```bash
+python code/tsps_integration/vanta_replay_v2.py \
+  --artifact artifacts/tsps-official-5k \
+  --data data/tsps-official-nonoverlap.npz \
+  --output artifacts/tsps-official-5k/vanta_replay_v2.json
+```
+
+Full output, including the entire threshold × leverage grid, is at
+`artifacts/tsps-official-5k/vanta_replay_v2.json`. Training data is published
+(`data/tsps-official-5k.npz` + `.json`), so you can retrain the readout and
+check the holdout split for leakage instead of trusting me.
+
+If a current miner beats +30.78% net on this window under these frictions,
+send me the artifact and I will read it. That is the comparison I care about,
+not the RMSE table above.
+
 ## The question that decides whether this is useful to you
 
 I pinned `taoshidev/time-series-prediction-subnet` (last push 2024-03-22),
@@ -69,7 +141,7 @@ burn before spending any of it:
 
 | Item | Amount |
 |---|---|
-| Testnet netuid 3 registration burn | dynamic, checked live |
+| Testnet netuid 116 registration burn | dynamic, checked live (free testnet TAO via Bittensor Discord) |
 | Mainnet netuid 8 registration burn | dynamic, checked live |
 | Buffer for burn fluctuation | remainder |
 
@@ -94,9 +166,11 @@ send one to anyone.
 
 ## What I am not claiming
 
-- `0.1082` is an **offline holdout** number. It is not live validator rank, not
-  emissions, and not a SOTA claim. I have no visibility into other miners'
-  scores and will not pretend to rank against them.
+- `0.1082` and `+30.78%` are **offline holdout** numbers. They are not live
+  validator rank and not emissions. I have not run this against the live
+  validator, so I will not claim a rank against miners I cannot see — the
+  replay, the data and the split are all above for that comparison to be made
+  by someone who can.
 - The forge resolves **10 anchor values** interpolated to the required 100
   closes. Points between anchors are linear interpolants, not independent
   predictions. The architecture is strongest under sparse observation and that

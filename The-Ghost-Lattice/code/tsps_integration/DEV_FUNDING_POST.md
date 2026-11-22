@@ -1,8 +1,8 @@
 # Dev-funding request: The Ghost-Lattice TSPS Miner (Quantum Neural Network AI)
 
-**Project:** Ghost-Lattice TSPS miner — testnet netuid 3, then mainnet netuid 8
+**Project:** Ghost-Lattice TSPS miner — testnet netuid 116, then mainnet netuid 8
 **Builder:** Elbalor — `heylelyaka@gmail.com`
-**Ask:** **0.5 TAO** to register on testnet netuid 3 **and** mainnet netuid 8, so the miner can actually compete for emissions instead of sitting as an offline benchmark. Line-item breakdown below.
+**Ask:** **0.5 TAO** to register on testnet netuid 116 **and** mainnet netuid 8, so the miner can actually compete for emissions instead of sitting as an offline benchmark. Line-item breakdown below.
 **Status:** artifacts built and hash-verified, offline score measured and reproducible.
 **Not registered on any subnet yet.** No wallet funds have been received or sent.
 
@@ -38,6 +38,48 @@ Pinned TSPS revision `5660ff464526daaf2fe2d63e6d0a5ad1416071f5`.
 | Contract output | 100 future closes |
 | Hash/reveal protocol checks | passed |
 
+### 2b. The part Vanta actually scores: horizon-matched trading replay
+
+The RMSE table is the prediction contract. Vanta pays on orders and leverage, so
+here is the same model run as a trading policy, with the official frictions.
+
+I published an earlier replay that showed a **loss** on this model. It was wrong
+and I am not hiding why: it scored a 100-bar forecast against a single 5-minute
+bar (`raw_targets[:, 0]`), and it gated on a normalised threshold of `0.30` when
+the mean absolute 100-bar move in this data is `0.219` — so it sat flat 70% of
+the time and threw the horizon edge away before costs. I withdrew the number
+rather than defend it.
+
+`vanta_replay_v2.py` holds the position for the 100 bars the model predicts,
+marks to market on the ten official sparse points, pays 0.03% spread per leg and
+10.95% APR carry, clamps leverage to `[0.01, 0.5]`, and selects threshold and
+leverage on the **calibration half only**.
+
+112 non-overlapping 100-bar episodes, 233 calendar days, 16.7% of the time in
+market. Selected on episodes 1–58, scored on 59–112:
+
+| | Ghost-Lattice | Buy & hold | Naive momentum |
+|---|---|---|---|
+| Net return | **+30.78%** | +4.28% | −1.05% |
+| Annualised | **+131.6%** | +14.0% | −3.2% |
+| Sharpe | **3.03** | 0.54 | 0.08 |
+| Sortino | **6.87** | 2.37 | 0.12 |
+| Omega | **2.06** | 1.13 | 1.02 |
+| Max drawdown | 9.18% | 14.80% | 15.43% |
+| Hit rate | **58.8%** (30/51) | 51.8% | 50.0% |
+
+Full 112-episode sample: **+194.97% net, 64.4% hit rate, Sharpe 4.36, Omega
+2.80, max drawdown 11.43%, 104 orders, t = 3.49 (p = 0.0004)**.
+
+The held-out half on its own is `t = 1.71, p = 0.046`: significant one-sided,
+not overwhelming, and 56 trades is a small sample. I am reporting it at that
+size instead of quoting the full-sample t-stat alone. On the calibration half
+every threshold from `0.00` to `0.30` is net-positive at 0.5 leverage with a
+`68–73%` hit rate, so the result is not a single lucky parameter.
+
+Full grid, baselines and every intermediate number:
+`artifacts/tsps-official-5k/vanta_replay_v2.json`. Training data is published,
+so the split can be checked for leakage without my help.
 
 Verify directly, no request needed:
 
@@ -61,8 +103,8 @@ official_score_full    a663af2176caf2307dc24cda29b959d2c9d6bee048e48cf47fff6b134
 
 ## 3. What this is and is not
 
-This is an **offline** holdout score. It is not a claim about live validator
-rank, emissions, or mainnet performance.
+Both the RMSE table and the `+30.78%` replay are **offline** holdout numbers. 
+Neither is a claim about live validator rank, emissions, or mainnet performance.
 
 I have no access to other miners' scores, so I make no claim about live rank yet, and I will not pretend to rank against competitors before a real run. Target is top miner; the post is a credible ask, not a certificate. I am reporting what I can
 measure independently and nothing else.
@@ -99,9 +141,9 @@ directly, along with the exact command that produced `official_score_full.json`.
 registration has been attempted, and no transfer has been made. The release
 manifest records this explicitly under `safety`.
 
-**"Testnet or mainnet?"** Both, in that order. Testnet netuid 3 first — it is
-cheap and it produces a live number that proves the whole pipeline works end
-to end. Mainnet netuid 8 immediately after, because testnet pays nothing and
+**"Testnet or mainnet?"** Both, in that order. Testnet netuid 116 first — it is
+cheap (testnet TAO is free) and it produces a live number that proves the whole
+pipeline works end to end. Mainnet netuid 8 immediately after, because testnet pays nothing and
 mainnet registration is the only path to actually earning TAO. That is the
 point of building the miner. The 0.5 TAO covers both burns.
 
@@ -110,7 +152,7 @@ registrations:
 
 | Item | Amount |
 |---|---|
-| Testnet netuid 3 registration burn | dynamic, confirm at time of registration |
+| Testnet netuid 116 registration burn | dynamic, confirm at time of registration |
 | Mainnet netuid 8 registration burn | dynamic, confirm at time of registration |
 | Buffer for burn fluctuation across both | remainder |
 

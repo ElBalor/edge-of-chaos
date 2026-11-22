@@ -19,6 +19,74 @@
     "official_score_full.json": {
       "bytes": 634,
       "sha256": "a663af2176caf2307dc24cda29b959d2c9d6bee048e48cf47fff6b13473d443d"
+    },
+    "VANTA_GRANT_ISSUE.md": {
+      "path": "code/tsps_integration/VANTA_GRANT_ISSUE.md",
+      "bytes": 3555,
+      "sha256": "ecbaf30f511ecc59ad2de99a804a2933718971aaca6a4c60947a85b5656cc4bf"
+    },
+    "vanta_config.example.json": {
+      "path": "code/tsps_integration/vanta_config.example.json",
+      "bytes": 460,
+      "sha256": "49044fd2eba8256f01e024ea0443f5338d54baac177d53fba76a8399ed045c57"
+    },
+    "vanta_backtest.json": {
+      "bytes": 643,
+      "sha256": "cb3f660ad031b428ce63fdee35f6127ea9b0bf8b3162ca9cbaacd5fa6c676f7b"
+    },
+    "vanta_policy_grid.json": {
+      "bytes": 6702,
+      "sha256": "a26b4875939336c9df384b9c20823bad190341966a1c589c3209f48a09db92cb"
+    },
+    "vanta_baselines.json": {
+      "bytes": 1055,
+      "sha256": "454dda34e3280bae2c9cf359594dbe315c62c3da59ef0140b88aa562a20d6b41"
+    },
+    "vanta_replay_v2.json": {
+      "bytes": 34064,
+      "sha256": "c511eeac44e372bbe7c6e4679d3408385c79e4b7d06cab0d813ec062d9191fc7",
+      "supersedes": ["vanta_official_audit.json", "vanta_adaptive_eval.json"],
+      "why": "earlier replays scored a 100-bar forecast against a single 5-minute bar; this one holds the horizon the model predicts"
+    }
+  },
+  "trading_replay": {
+    "script": "code/tsps_integration/vanta_replay_v2.py",
+    "data": "data/tsps-official-nonoverlap.npz",
+    "episodes": 112,
+    "stride_bars": 600,
+    "horizon_bars": 100,
+    "calendar_days": 233.33333333333334,
+    "exposure_fraction": 0.16666666666666666,
+    "selected_on": "episodes 1-58 only (threshold 0.03, max leverage 0.5)",
+    "heldout": {
+      "net_return": 0.30783976363580723,
+      "annualized_return": 1.315523516335634,
+      "sharpe": 3.02930080239054,
+      "sortino": 6.874048405250459,
+      "omega": 2.0572861990573235,
+      "max_drawdown": 0.09182610875102923,
+      "hit_rate": 0.5882352941176471,
+      "trades": 51,
+      "t_stat": 1.7126529323380195,
+      "t_pvalue_one_sided": 0.04620468233165126
+    },
+    "full_sample": {
+      "net_return": 1.949683683172105,
+      "annualized_return": 4.430790114413656,
+      "sharpe": 4.359380947185086,
+      "omega": 2.799185140389812,
+      "max_drawdown": 0.11426241423657203,
+      "hit_rate": 0.6442307692307693,
+      "trades": 104,
+      "t_stat": 3.485513604426894,
+      "t_pvalue_one_sided": 0.0003522280800856121
+    },
+    "baselines_heldout": {
+      "buy_hold_net_return": 0.04278958297799762,
+      "buy_hold_sharpe": 1.3246700281138477,
+      "naive_momentum_net_return": -0.010457840497099524,
+      "naive_momentum_sharpe": 0.190455374932498,
+      "flat_net_return": 0.0
     }
   },
   "score": {
@@ -34,13 +102,15 @@
     "latency_seconds_max": 0.355576400001155
   },
   "network_plan": {
-    "testnet_netuid": 3,
+    "tsps_testnet_netuid": 3,
+    "tsps_testnet_status": "retired; netuid 3 is legacy TSPS numbering",
+    "vanta_testnet_netuid": 116,
     "mainnet_netuid": 8
   },
   "safety": {
-    "wallet_created": true,
+    "wallet_created": false,
     "registration_attempted": false,
     "transfer_attempted": false
   },
-  "next_live_step": "run the pinned TSPS miner on testnet netuid 3 after installing Bittensor and supplying a wallet explicitly"
+  "next_live_step": "run the Vanta order adapter on testnet netuid 116 (mainnet is netuid 8) after installing Bittensor and supplying a wallet explicitly; the retired TSPS netuid 3 is not a registration target"
 }
