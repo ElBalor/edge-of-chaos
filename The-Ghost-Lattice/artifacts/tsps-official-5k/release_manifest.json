@@ -56,6 +56,16 @@
       "bytes": 33310,
       "sha256": "782d869d89663f0ade7c1ffcd7d8e1f4b97824da0ba1b0c2d0a1e71619287ef1",
       "why": "SN8-shaped scoring (zero-filled daily ledger, 40% weight on the last 10 days, leverage-scaled friction) plus a 12-cell friction matrix, block bootstrap, worst-window and quartile analysis"
+    },
+    "vanta_adaptive_vs_static.json": {
+      "bytes": 35743,
+      "sha256": "5ce2e36caf87cd6812f235f65beb44c97e41b6e2c740d850c53cb6e4e2665ab2",
+      "why": "static readout vs the anchored online readout on the same holdout, policy and friction"
+    },
+    "vanta_adaptive_tune.json": {
+      "bytes": 37638,
+      "sha256": "e46483fb0564bd520a9f5d521a3093edc0ef66f7c49ba339ad770f23867c7cc9",
+      "why": "108-configuration sweep of the online readout on a nested calibration split, scored once on the holdout"
     }
   },
   "trading_replay": {
@@ -163,5 +173,36 @@
     "registration_attempted": false,
     "transfer_attempted": false
   },
-  "next_live_step": "run the Vanta order adapter on testnet netuid 116 (mainnet is netuid 8) after installing Bittensor and supplying a wallet explicitly; the retired TSPS netuid 3 is not a registration target"
+  "next_live_step": "run the Vanta order adapter on testnet netuid 116 (mainnet is netuid 8) after installing Bittensor and supplying a wallet explicitly; the retired TSPS netuid 3 is not a registration target",
+  "adaptive_readout": {
+    "mechanism": "frozen core; anchored sliding-window ridge per sparse horizon; exact dual refit on each closed horizon; feedback only after the forecast it follows",
+    "static_heldout_net_return": 0.3195366300487039,
+    "static_heldout_sharpe": 2.79434136780768,
+    "adaptive_defaults": {
+      "window": 128,
+      "anchor_weight": 1.0,
+      "alpha": 10.0,
+      "refit_every": 8,
+      "heldout_net_return": 0.2685874537692232,
+      "heldout_sharpe": 2.4327858899530646,
+      "heldout_max_drawdown": 0.16961935032974804
+    },
+    "adaptive_tuned": {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 0.0,
+        "alpha": 100.0,
+        "refit_every": 1
+      },
+      "tuning_block_net_return": 0.5395232107006915,
+      "heldout_net_return": 0.18612471381468532,
+      "heldout_sharpe": 1.8113585608423104,
+      "heldout_max_drawdown": 0.15321390715857297,
+      "grid_size": 108,
+      "selection_metric": "net return on the tuning block",
+      "holdout_used_for_selection": false
+    },
+    "verdict": "loses at 600-bar episode spacing, where labels arrive stale; the dense live stream it was built for is not measurable offline",
+    "shipped_readout": "static"
+  }
 }

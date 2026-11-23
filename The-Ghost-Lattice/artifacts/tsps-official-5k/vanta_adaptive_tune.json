@@ -1,0 +1,1596 @@
+{
+  "kind": "vanta_adaptive_readout_tuning_v1",
+  "protocol": {
+    "inner_anchor_episodes": 28,
+    "tuning_block_episodes": 28,
+    "holdout_episodes": 56,
+    "selection_metric": "net return on the tuning block",
+    "feedback": "post-forecast only; the action at i never sees target i",
+    "holdout_used_for_selection": false
+  },
+  "fixed_policy": {
+    "threshold_scaled": 0.02,
+    "max_leverage": 0.5
+  },
+  "grid_size": 108,
+  "grid": [
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 0.0,
+        "alpha": 1.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.22455692597598143,
+        "sharpe": 3.2902283461976274,
+        "max_drawdown": 0.10708637644924564
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 0.0,
+        "alpha": 1.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.33564936698528824,
+        "sharpe": 4.77417301879614,
+        "max_drawdown": 0.10708637644924564
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 0.0,
+        "alpha": 1.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3342221299118162,
+        "sharpe": 4.763494116023979,
+        "max_drawdown": 0.10708637644924555
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 0.0,
+        "alpha": 10.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3693330575487421,
+        "sharpe": 5.5235704027031405,
+        "max_drawdown": 0.08012712602000394
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 0.0,
+        "alpha": 10.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3199960606688461,
+        "sharpe": 4.60385387550029,
+        "max_drawdown": 0.10708637644924579
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 0.0,
+        "alpha": 10.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3214188781501184,
+        "sharpe": 4.622692560853043,
+        "max_drawdown": 0.10708637644924561
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 0.0,
+        "alpha": 100.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.5395232107006915,
+        "sharpe": 7.574864414833473,
+        "max_drawdown": 0.03234187741473539
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 0.0,
+        "alpha": 100.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.5353504294492342,
+        "sharpe": 7.508879376587439,
+        "max_drawdown": 0.0323418774147355
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 0.0,
+        "alpha": 100.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.5304326506538966,
+        "sharpe": 7.438196523452505,
+        "max_drawdown": 0.0323418774147356
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 1.0,
+        "alpha": 1.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3600331846150342,
+        "sharpe": 5.066226909959631,
+        "max_drawdown": 0.10708637644924564
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 1.0,
+        "alpha": 1.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3600331846150342,
+        "sharpe": 5.066226909959631,
+        "max_drawdown": 0.10708637644924564
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 1.0,
+        "alpha": 1.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.35857989168485704,
+        "sharpe": 5.055816640199686,
+        "max_drawdown": 0.10708637644924555
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 1.0,
+        "alpha": 10.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.42818514260869867,
+        "sharpe": 6.2207586800578625,
+        "max_drawdown": 0.07096844196156697
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 1.0,
+        "alpha": 10.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.38623880914660025,
+        "sharpe": 5.543094341052007,
+        "max_drawdown": 0.08846902321838007
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 1.0,
+        "alpha": 10.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.38773302937167586,
+        "sharpe": 5.5634150041533195,
+        "max_drawdown": 0.08846902321837988
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 1.0,
+        "alpha": 100.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3877691520663853,
+        "sharpe": 5.458238521814389,
+        "max_drawdown": 0.04889496821871884
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 1.0,
+        "alpha": 100.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3960636793985153,
+        "sharpe": 5.637241867402707,
+        "max_drawdown": 0.04192373849585849
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 1.0,
+        "alpha": 100.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3929364968627127,
+        "sharpe": 5.5934458588771525,
+        "max_drawdown": 0.04192373849585849
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 4.0,
+        "alpha": 1.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3199767454483118,
+        "sharpe": 4.631021066619356,
+        "max_drawdown": 0.08774956018712597
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 4.0,
+        "alpha": 1.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.2919974245479664,
+        "sharpe": 4.161339003836288,
+        "max_drawdown": 0.10708637644924564
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 4.0,
+        "alpha": 1.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.2919974245479664,
+        "sharpe": 4.161339003836288,
+        "max_drawdown": 0.10708637644924564
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 4.0,
+        "alpha": 10.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.35828363385557527,
+        "sharpe": 5.214968286075752,
+        "max_drawdown": 0.07096844196156689
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 4.0,
+        "alpha": 10.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3387803920875616,
+        "sharpe": 4.921080574821902,
+        "max_drawdown": 0.08578961114729615
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 4.0,
+        "alpha": 10.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3372131786427863,
+        "sharpe": 4.90036993847753,
+        "max_drawdown": 0.08578961114729615
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 4.0,
+        "alpha": 100.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.4419359875729958,
+        "sharpe": 6.33094033065582,
+        "max_drawdown": 0.048894968218718915
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 4.0,
+        "alpha": 100.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.44007895556783505,
+        "sharpe": 6.302726650741875,
+        "max_drawdown": 0.048894968218718915
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 4.0,
+        "alpha": 100.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.44007895556783505,
+        "sharpe": 6.302726650741875,
+        "max_drawdown": 0.048894968218718915
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 16.0,
+        "alpha": 1.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3173387679805424,
+        "sharpe": 4.639153344087144,
+        "max_drawdown": 0.08911242577146654
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 16.0,
+        "alpha": 1.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.28857182980498797,
+        "sharpe": 4.121376772347239,
+        "max_drawdown": 0.10592413589268601
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 16.0,
+        "alpha": 1.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.28857182980498797,
+        "sharpe": 4.121376772347239,
+        "max_drawdown": 0.10592413589268601
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 16.0,
+        "alpha": 10.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.314880561383893,
+        "sharpe": 4.548687817382948,
+        "max_drawdown": 0.09127158901843947
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 16.0,
+        "alpha": 10.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.30290608845423717,
+        "sharpe": 4.3490282872790615,
+        "max_drawdown": 0.09954727890030617
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 16.0,
+        "alpha": 10.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.30290608845423717,
+        "sharpe": 4.3490282872790615,
+        "max_drawdown": 0.09954727890030617
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 16.0,
+        "alpha": 100.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.411889610112689,
+        "sharpe": 5.793058268234963,
+        "max_drawdown": 0.048894968218718894
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 16.0,
+        "alpha": 100.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.411889610112689,
+        "sharpe": 5.793058268234963,
+        "max_drawdown": 0.048894968218718894
+      }
+    },
+    {
+      "knobs": {
+        "window": 32,
+        "anchor_weight": 16.0,
+        "alpha": 100.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.411889610112689,
+        "sharpe": 5.793058268234963,
+        "max_drawdown": 0.048894968218718894
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 0.0,
+        "alpha": 1.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.36003318461503486,
+        "sharpe": 5.066226909959638,
+        "max_drawdown": 0.10708637644924564
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 0.0,
+        "alpha": 1.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.36003318461503486,
+        "sharpe": 5.066226909959638,
+        "max_drawdown": 0.10708637644924564
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 0.0,
+        "alpha": 1.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3585798916848577,
+        "sharpe": 5.055816640199693,
+        "max_drawdown": 0.10708637644924555
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 0.0,
+        "alpha": 10.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.42818514260869867,
+        "sharpe": 6.22075868005786,
+        "max_drawdown": 0.07096844196156697
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 0.0,
+        "alpha": 10.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.38623880914660025,
+        "sharpe": 5.543094341052009,
+        "max_drawdown": 0.08846902321838007
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 0.0,
+        "alpha": 10.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.38773302937167586,
+        "sharpe": 5.563415004153322,
+        "max_drawdown": 0.08846902321837988
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 0.0,
+        "alpha": 100.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3877691520663853,
+        "sharpe": 5.458238521814389,
+        "max_drawdown": 0.04889496821871884
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 0.0,
+        "alpha": 100.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3960636793985157,
+        "sharpe": 5.637241867402712,
+        "max_drawdown": 0.04192373849585828
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 0.0,
+        "alpha": 100.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.39293649686271315,
+        "sharpe": 5.593445858877155,
+        "max_drawdown": 0.04192373849585828
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 1.0,
+        "alpha": 1.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3600331846150342,
+        "sharpe": 5.066226909959631,
+        "max_drawdown": 0.10708637644924564
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 1.0,
+        "alpha": 1.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3600331846150342,
+        "sharpe": 5.066226909959631,
+        "max_drawdown": 0.10708637644924564
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 1.0,
+        "alpha": 1.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.35857989168485704,
+        "sharpe": 5.055816640199686,
+        "max_drawdown": 0.10708637644924555
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 1.0,
+        "alpha": 10.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.42818514260869867,
+        "sharpe": 6.2207586800578625,
+        "max_drawdown": 0.07096844196156697
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 1.0,
+        "alpha": 10.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.38623880914660025,
+        "sharpe": 5.543094341052007,
+        "max_drawdown": 0.08846902321838007
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 1.0,
+        "alpha": 10.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.38773302937167586,
+        "sharpe": 5.5634150041533195,
+        "max_drawdown": 0.08846902321837988
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 1.0,
+        "alpha": 100.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3877691520663853,
+        "sharpe": 5.458238521814389,
+        "max_drawdown": 0.04889496821871884
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 1.0,
+        "alpha": 100.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3960636793985153,
+        "sharpe": 5.637241867402707,
+        "max_drawdown": 0.04192373849585849
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 1.0,
+        "alpha": 100.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3929364968627127,
+        "sharpe": 5.5934458588771525,
+        "max_drawdown": 0.04192373849585849
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 4.0,
+        "alpha": 1.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3199767454483118,
+        "sharpe": 4.631021066619356,
+        "max_drawdown": 0.08774956018712597
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 4.0,
+        "alpha": 1.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.2919974245479664,
+        "sharpe": 4.161339003836288,
+        "max_drawdown": 0.10708637644924564
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 4.0,
+        "alpha": 1.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.2919974245479664,
+        "sharpe": 4.161339003836288,
+        "max_drawdown": 0.10708637644924564
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 4.0,
+        "alpha": 10.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.35828363385557527,
+        "sharpe": 5.214968286075752,
+        "max_drawdown": 0.07096844196156689
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 4.0,
+        "alpha": 10.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3387803920875616,
+        "sharpe": 4.921080574821902,
+        "max_drawdown": 0.08578961114729615
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 4.0,
+        "alpha": 10.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3372131786427863,
+        "sharpe": 4.90036993847753,
+        "max_drawdown": 0.08578961114729615
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 4.0,
+        "alpha": 100.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.4419359875729958,
+        "sharpe": 6.33094033065582,
+        "max_drawdown": 0.048894968218718915
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 4.0,
+        "alpha": 100.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.44007895556783505,
+        "sharpe": 6.302726650741875,
+        "max_drawdown": 0.048894968218718915
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 4.0,
+        "alpha": 100.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.44007895556783505,
+        "sharpe": 6.302726650741875,
+        "max_drawdown": 0.048894968218718915
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 16.0,
+        "alpha": 1.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3173387679805424,
+        "sharpe": 4.639153344087144,
+        "max_drawdown": 0.08911242577146654
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 16.0,
+        "alpha": 1.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.28857182980498797,
+        "sharpe": 4.121376772347239,
+        "max_drawdown": 0.10592413589268601
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 16.0,
+        "alpha": 1.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.28857182980498797,
+        "sharpe": 4.121376772347239,
+        "max_drawdown": 0.10592413589268601
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 16.0,
+        "alpha": 10.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.314880561383893,
+        "sharpe": 4.548687817382948,
+        "max_drawdown": 0.09127158901843947
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 16.0,
+        "alpha": 10.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.30290608845423717,
+        "sharpe": 4.3490282872790615,
+        "max_drawdown": 0.09954727890030617
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 16.0,
+        "alpha": 10.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.30290608845423717,
+        "sharpe": 4.3490282872790615,
+        "max_drawdown": 0.09954727890030617
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 16.0,
+        "alpha": 100.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.411889610112689,
+        "sharpe": 5.793058268234963,
+        "max_drawdown": 0.048894968218718894
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 16.0,
+        "alpha": 100.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.411889610112689,
+        "sharpe": 5.793058268234963,
+        "max_drawdown": 0.048894968218718894
+      }
+    },
+    {
+      "knobs": {
+        "window": 64,
+        "anchor_weight": 16.0,
+        "alpha": 100.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.411889610112689,
+        "sharpe": 5.793058268234963,
+        "max_drawdown": 0.048894968218718894
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 0.0,
+        "alpha": 1.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.36003318461503486,
+        "sharpe": 5.066226909959638,
+        "max_drawdown": 0.10708637644924564
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 0.0,
+        "alpha": 1.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.36003318461503486,
+        "sharpe": 5.066226909959638,
+        "max_drawdown": 0.10708637644924564
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 0.0,
+        "alpha": 1.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3585798916848577,
+        "sharpe": 5.055816640199693,
+        "max_drawdown": 0.10708637644924555
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 0.0,
+        "alpha": 10.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.42818514260869867,
+        "sharpe": 6.22075868005786,
+        "max_drawdown": 0.07096844196156697
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 0.0,
+        "alpha": 10.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.38623880914660025,
+        "sharpe": 5.543094341052009,
+        "max_drawdown": 0.08846902321838007
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 0.0,
+        "alpha": 10.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.38773302937167586,
+        "sharpe": 5.563415004153322,
+        "max_drawdown": 0.08846902321837988
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 0.0,
+        "alpha": 100.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3877691520663853,
+        "sharpe": 5.458238521814389,
+        "max_drawdown": 0.04889496821871884
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 0.0,
+        "alpha": 100.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3960636793985157,
+        "sharpe": 5.637241867402712,
+        "max_drawdown": 0.04192373849585828
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 0.0,
+        "alpha": 100.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.39293649686271315,
+        "sharpe": 5.593445858877155,
+        "max_drawdown": 0.04192373849585828
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 1.0,
+        "alpha": 1.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3600331846150342,
+        "sharpe": 5.066226909959631,
+        "max_drawdown": 0.10708637644924564
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 1.0,
+        "alpha": 1.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3600331846150342,
+        "sharpe": 5.066226909959631,
+        "max_drawdown": 0.10708637644924564
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 1.0,
+        "alpha": 1.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.35857989168485704,
+        "sharpe": 5.055816640199686,
+        "max_drawdown": 0.10708637644924555
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 1.0,
+        "alpha": 10.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.42818514260869867,
+        "sharpe": 6.2207586800578625,
+        "max_drawdown": 0.07096844196156697
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 1.0,
+        "alpha": 10.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.38623880914660025,
+        "sharpe": 5.543094341052007,
+        "max_drawdown": 0.08846902321838007
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 1.0,
+        "alpha": 10.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.38773302937167586,
+        "sharpe": 5.5634150041533195,
+        "max_drawdown": 0.08846902321837988
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 1.0,
+        "alpha": 100.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3877691520663853,
+        "sharpe": 5.458238521814389,
+        "max_drawdown": 0.04889496821871884
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 1.0,
+        "alpha": 100.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3960636793985153,
+        "sharpe": 5.637241867402707,
+        "max_drawdown": 0.04192373849585849
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 1.0,
+        "alpha": 100.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3929364968627127,
+        "sharpe": 5.5934458588771525,
+        "max_drawdown": 0.04192373849585849
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 4.0,
+        "alpha": 1.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3199767454483118,
+        "sharpe": 4.631021066619356,
+        "max_drawdown": 0.08774956018712597
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 4.0,
+        "alpha": 1.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.2919974245479664,
+        "sharpe": 4.161339003836288,
+        "max_drawdown": 0.10708637644924564
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 4.0,
+        "alpha": 1.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.2919974245479664,
+        "sharpe": 4.161339003836288,
+        "max_drawdown": 0.10708637644924564
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 4.0,
+        "alpha": 10.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.35828363385557527,
+        "sharpe": 5.214968286075752,
+        "max_drawdown": 0.07096844196156689
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 4.0,
+        "alpha": 10.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3387803920875616,
+        "sharpe": 4.921080574821902,
+        "max_drawdown": 0.08578961114729615
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 4.0,
+        "alpha": 10.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3372131786427863,
+        "sharpe": 4.90036993847753,
+        "max_drawdown": 0.08578961114729615
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 4.0,
+        "alpha": 100.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.4419359875729958,
+        "sharpe": 6.33094033065582,
+        "max_drawdown": 0.048894968218718915
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 4.0,
+        "alpha": 100.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.44007895556783505,
+        "sharpe": 6.302726650741875,
+        "max_drawdown": 0.048894968218718915
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 4.0,
+        "alpha": 100.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.44007895556783505,
+        "sharpe": 6.302726650741875,
+        "max_drawdown": 0.048894968218718915
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 16.0,
+        "alpha": 1.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.3173387679805424,
+        "sharpe": 4.639153344087144,
+        "max_drawdown": 0.08911242577146654
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 16.0,
+        "alpha": 1.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.28857182980498797,
+        "sharpe": 4.121376772347239,
+        "max_drawdown": 0.10592413589268601
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 16.0,
+        "alpha": 1.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.28857182980498797,
+        "sharpe": 4.121376772347239,
+        "max_drawdown": 0.10592413589268601
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 16.0,
+        "alpha": 10.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.314880561383893,
+        "sharpe": 4.548687817382948,
+        "max_drawdown": 0.09127158901843947
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 16.0,
+        "alpha": 10.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.30290608845423717,
+        "sharpe": 4.3490282872790615,
+        "max_drawdown": 0.09954727890030617
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 16.0,
+        "alpha": 10.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.30290608845423717,
+        "sharpe": 4.3490282872790615,
+        "max_drawdown": 0.09954727890030617
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 16.0,
+        "alpha": 100.0,
+        "refit_every": 1
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.411889610112689,
+        "sharpe": 5.793058268234963,
+        "max_drawdown": 0.048894968218718894
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 16.0,
+        "alpha": 100.0,
+        "refit_every": 4
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.411889610112689,
+        "sharpe": 5.793058268234963,
+        "max_drawdown": 0.048894968218718894
+      }
+    },
+    {
+      "knobs": {
+        "window": 128,
+        "anchor_weight": 16.0,
+        "alpha": 100.0,
+        "refit_every": 8
+      },
+      "tuning_block": {
+        "n": 28,
+        "net_return": 0.411889610112689,
+        "sharpe": 5.793058268234963,
+        "max_drawdown": 0.048894968218718894
+      }
+    }
+  ],
+  "chosen": {
+    "knobs": {
+      "window": 32,
+      "anchor_weight": 0.0,
+      "alpha": 100.0,
+      "refit_every": 1
+    },
+    "tuning_block": {
+      "n": 28,
+      "net_return": 0.5395232107006915,
+      "sharpe": 7.574864414833473,
+      "max_drawdown": 0.03234187741473539
+    }
+  },
+  "holdout": {
+    "episode_stats": {
+      "n": 56,
+      "net_return": 0.18612471381468532,
+      "annualized_return": 0.7057764341530448,
+      "sharpe": 1.8113585608423104,
+      "sortino": 2.2363012249554255,
+      "omega": 1.5253979904987716,
+      "max_drawdown": 0.15321390715857297,
+      "mean": 0.003350415754146132,
+      "sd": 0.024482813541073577,
+      "worst_episode": -0.0996775471825665,
+      "best_episode": 0.06587080788161859
+    },
+    "sn8_score": {
+      "calendar_days": 118,
+      "days_traded": 53,
+      "weighted_daily_pnl": 0.0044105535450093825,
+      "unweighted_daily_pnl": 0.001590027815526978,
+      "downside_deviation": 0.01983058158992584,
+      "recency_adjusted_score": 0.222411709157839,
+      "omega_daily": 1.5253979904987716,
+      "max_drawdown_daily_ledger": 0.15321390715857297,
+      "last_10_day_pnl": 0.09778650901121055,
+      "last_10_day_weight": 0.4,
+      "final_equity": 1.1861247138146853
+    },
+    "trades": 53,
+    "hit_rate": 0.5471698113207547,
+    "bootstrap": {
+      "draws": 5000,
+      "block_episodes": 5,
+      "net_return_ci95": [
+        -0.22913748275925486,
+        0.6018649378868922
+      ],
+      "net_return_median": 0.1104048892007995,
+      "p_net_positive": 0.7134,
+      "sharpe_ci95": [
+        -2.4051337519678424,
+        5.415266186399779
+      ],
+      "sharpe_median": 1.2087227775982767,
+      "p_sharpe_above_1": 0.5424,
+      "p_sharpe_above_2": 0.3484,
+      "max_drawdown_ci95": [
+        0.04023059587508177,
+        0.3075281460111761
+      ],
+      "p_drawdown_under_15pct": 0.5826
+    }
+  }
+}

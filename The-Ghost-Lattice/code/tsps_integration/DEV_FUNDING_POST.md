@@ -129,6 +129,33 @@ Full grid, baselines and every intermediate number:
 `artifacts/tsps-official-5k/vanta_replay_v2.json`. Training data is published,
 so the split can be checked for leakage without my help.
 
+### 2d. The adaptive readout, measured honestly
+
+Ghost-Lattice carries a live adaptation path: the core stays frozen and each of
+the ten sparse horizons gets an anchored sliding-window ridge, refit exactly in
+the dual whenever a horizon closes, with post-forecast feedback only.
+
+Scored on the same holdout with identical policy and friction:
+
+| Readout | Net | Sharpe | Max DD |
+|---|---:|---:|---:|
+| Static (tuned ridge, published artifact) | **+31.95%** | **2.79** | **9.96%** |
+| Adaptive, shipped defaults | +26.86% | 2.43 | 16.96% |
+| Adaptive, tuned on a nested split (108 configs) | +18.61% | 1.81 | 15.32% |
+
+The adaptive path loses here, and I published the losing table rather than the
+defaults that would have hidden it. The reason is the sample spacing: one
+episode every 600 bars means a 100-bar label lands 0.35 days after a decision
+that is itself two days away from the next, so the readout refits on a trickle
+of stale evidence. It was built for a dense five-minute stream, where a
+32-sample window is under three hours and a regime spike is observable while it
+happens. This harness cannot measure that regime - which is precisely what a
+testnet run would settle.
+
+The full sweep and both replay blocks are in
+`artifacts/tsps-official-5k/vanta_adaptive_tune.json` and
+`vanta_adaptive_vs_static.json`.
+
 Verify directly, no request needed:
 
 - Evidence artifacts and hashes: https://github.com/ElBalor/edge-of-chaos/tree/main/The-Ghost-Lattice/artifacts/tsps-official-5k

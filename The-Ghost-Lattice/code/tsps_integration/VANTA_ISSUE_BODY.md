@@ -155,6 +155,50 @@ Bring a miner that clears +31.95% held out at 9.96% drawdown and one-sixth
 exposure under 1x friction, that also survives the 3x / 10 bps cell. That is the
 comparison I care about, not the RMSE table above.
 
+## The adaptive readout: I tested my own best claim and it lost
+
+The architecture carries a live adaptation path and it is not a marketing line.
+`OnlineAdaptiveTSPSReadout` freezes the Rheon gate, the Ising reservoir and the
+Volterra forge, gives each of the ten sparse horizons its own anchored
+sliding-window ridge, and whenever a horizon closes it feeds the realised sparse
+target back into a convex refit solved exactly in the dual - Gram maintained
+incrementally, no descent, no learning rate, no drift-prone P matrix.
+`observe()` is called only after the forecast it follows, so it cannot see its
+own future. That is the mechanism, and it works as specified.
+
+So I scored it. Same threshold, same leverage, same friction, same holdout:
+
+| Readout | Net | Sharpe | Omega | Max DD |
+|---|---:|---:|---:|---:|
+| Static (tuned ridge, the published artifact) | **+31.95%** | **2.79** | **1.98** | **9.96%** |
+| Adaptive, shipped defaults | +26.86% | 2.43 | 1.79 | 16.96% |
+| Adaptive, tuned on a nested calibration split, 108 configurations | +18.61% | 1.81 | 1.53 | 15.32% |
+
+The defaults lose five points and double the drawdown. Then I gave adaptivity
+every advantage I could: split the calibration half into an anchor block and a
+tuning block, swept 108 settings of window length, anchor weight, ridge penalty
+and refit cadence, picked the winner on the tuning block, refit it on the full
+calibration half, and only then touched the holdout. The winner made **+53.95%**
+on the block it was chosen on and gave most of it back out of sample. That is
+what selecting a knob on 28 observations buys, and I am reporting it instead of
+quietly keeping the version that flattered me.
+
+Why it loses here — and why that is not the whole verdict. This replay samples
+one episode every 600 bars, roughly every two days. A 100-bar label only
+realises 0.35 days after the decision, and the next episode is two days away, so
+the readout receives a trickle of stale evidence and refits on it; a 32-sample
+window then covers two months of regime, not three hours. The adaptive path was
+built for a dense five-minute stream, where the same 32 samples are under three
+hours of data and a domain spike is visible while it happens. **This harness
+cannot measure that regime**, and I will not claim a win I have not measured.
+
+What that leaves: the static readout is what I ship until a live feed proves
+otherwise. The adaptive path is not a liability either — it is the reason a
+testnet run is worth funding, because a dense feed is the only place its
+advantage can be measured at all. Both harnesses are in the repo
+(`vanta_adaptive_vs_static.json`, `vanta_adaptive_tune.json`), and the sweep is
+reproducible in one command.
+
 ## The question that decides whether this is useful to you
 
 I pinned `taoshidev/time-series-prediction-subnet` (last push 2024-03-22),

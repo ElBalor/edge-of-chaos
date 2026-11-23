@@ -282,8 +282,45 @@ def friction_stress(model, windows, last_prices, target_paths, lo, hi,
     return rows
 
 
+def adaptive_holdout(base, windows, scaled_targets, last_prices, target_paths,
+                     cut, threshold, max_leverage, stride_bars: int) -> dict:
+    """Same holdout, but with the anchored online readout adapting as it streams.
+
+    Protocol: the readout is anchored on the calibration episodes only, then for
+    each held-out episode it forecasts, sizes the position, records the ledger
+    entry, and only *after* that observes the realised sparse target. No future
+    label is visible to the action that precedes it.
+    """
+    from tsps_integration.ghost_lattice_tsps import OnlineAdaptiveTSPSReadout
+
+    adaptive = OnlineAdaptiveTSPSReadout(base).fit_calibration(
+        windows[:cut], scaled_targets[:cut])
+    episodes = []
+    for i in range(cut, len(windows)):
+        move = float(adaptive.predict_sparse(windows[i])[-1]) - float(windows[i][-1, 0])
+        action = size_position(move, threshold, max_leverage)
+        episodes.append(episode_ledger(action, float(last_prices[i]), target_paths[i]))
+        adaptive.observe(windows[i], scaled_targets[i])
+    r = np.asarray([e["net_return"] for e in episodes])
+    traded = [e for e in episodes if e["action"] != 0.0]
+    return {
+        "readout": "anchored_sliding_window_ridge",
+        "window": adaptive.window,
+        "refit_every": adaptive.refit_every,
+        "anchor_weight": adaptive.anchor_weight,
+        "alpha": adaptive.alpha,
+        "backprop": False,
+        "episode_stats": episode_stats(r, stride_bars),
+        "sn8_score": sn8_score(episodes, stride_bars),
+        "trades": len(traded),
+        "hit_rate": float(np.mean([e["correct"] for e in traded])) if traded else 0.0,
+        "bootstrap": block_bootstrap(r, stride_bars),
+        "note": "post-forecast feedback only; calibration episodes are the sole anchor",
+    }
+
+
 def run(model, windows, last_prices, target_paths, cut, thresholds, leverages,
-        stride_bars: int = 600) -> dict:
+        stride_bars: int = 600, scaled_targets=None) -> dict:
     def simulate(lo, hi, threshold, lev, actions=None, mult=1.0, slip=0.0):
         out = []
         for i in range(lo, hi):
@@ -333,7 +370,7 @@ def run(model, windows, last_prices, target_paths, cut, thresholds, leverages,
     quartiles = [episode_stats(r_full[i:i + quart], stride_bars)["net_return"]
                  for i in range(0, len(windows) - quart + 1, quart)]
 
-    return {
+    report = {
         "kind": "vanta_sn8_stress_harness_v3",
         "dataset": {
             "episodes": int(len(windows)),
@@ -370,6 +407,25 @@ def run(model, windows, last_prices, target_paths, cut, thresholds, leverages,
         "note": "Offline stress replay on official TSPS history. Daily ledger and recency weights mirror SN8 scoring shape; not a live validator score.",
     }
 
+    if scaled_targets is not None:
+        adaptive = adaptive_holdout(model, windows, scaled_targets, last_prices,
+                                   target_paths, cut, threshold, lev, stride_bars)
+        static_net = report["heldout"]["episode_stats"]["net_return"]
+        report["adaptive_holdout"] = adaptive
+        report["adaptive_vs_static"] = {
+            "static_net_return": static_net,
+            "adaptive_net_return": adaptive["episode_stats"]["net_return"],
+            "delta_net_return": adaptive["episode_stats"]["net_return"] - static_net,
+            "static_sharpe": report["heldout"]["episode_stats"]["sharpe"],
+            "adaptive_sharpe": adaptive["episode_stats"]["sharpe"],
+            "delta_sharpe": adaptive["episode_stats"]["sharpe"] - report["heldout"]["episode_stats"]["sharpe"],
+            "static_omega": report["heldout"]["episode_stats"]["omega"],
+            "adaptive_omega": adaptive["episode_stats"]["omega"],
+            "same_threshold_and_leverage": True,
+            "selection_unchanged": "threshold and leverage are the static grid choice, so the delta is adaptation alone",
+        }
+    return report
+
 
 def main() -> None:
     ap = argparse.ArgumentParser()
@@ -378,6 +434,8 @@ def main() -> None:
     ap.add_argument("--output", required=True)
     ap.add_argument("--calibration-fraction", type=float, default=0.5)
     ap.add_argument("--stride-bars", type=int, default=600)
+    ap.add_argument("--adaptive", action="store_true",
+                    help="also score the anchored online readout with post-forecast feedback")
     args = ap.parse_args()
 
     z = np.load(args.data)
@@ -388,13 +446,16 @@ def main() -> None:
     thresholds = [0.0, 0.01, 0.02, 0.03, 0.05, 0.08, 0.10, 0.15, 0.20, 0.30]
     leverages = [0.1, 0.25, 0.5]
     report = run(model, windows, last_prices, target_paths, cut, thresholds, leverages,
-                 stride_bars=args.stride_bars)
+                 stride_bars=args.stride_bars,
+                 scaled_targets=z["targets"] if args.adaptive else None)
 
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2), encoding="utf-8")
 
     h = report["heldout"]
+    if "adaptive_vs_static" in report:
+        print(json.dumps(report["adaptive_vs_static"], indent=2))
     print(json.dumps({
         "chosen": report["selection"]["chosen"]["threshold_scaled"],
         "leverage": report["selection"]["chosen"]["max_leverage"],

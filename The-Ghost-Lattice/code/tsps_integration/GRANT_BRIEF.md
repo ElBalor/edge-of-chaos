@@ -68,6 +68,16 @@ times the official toll. 5,000 block resamples: P(net > 0) = 92.3%,
 P(Sharpe > 2) = 64.6%. Worst rolling ten-episode block −10.39%, longest losing
 run 8, four quarters all positive (+72.3 / +28.5 / +18.0 / +11.9).
 
+The strict version of the same question was asked of the online readout - the
+anchored sliding-window ridge that adapts the convex coefficients as horizons
+close, with post-forecast feedback only. Held out with identical policy it
+scores **+26.86%** at its shipped defaults and **+18.61%** when tuned on a
+nested calibration split, against **+31.95%** for the static readout. It loses on
+this sample and the losing table is published. The spacing explains it: one
+episode per 600 bars means the readout refits on a trickle of stale labels,
+whereas the path was built for a dense five-minute stream. That comparison needs
+a live feed, which is what the testnet request is for.
+
 An earlier replay reported a loss on this model. That result is withdrawn: it
 scored a 100-bar forecast against a single 5-minute bar and gated on a
 normalised `0.30` threshold, which left the policy flat 70% of the time. The

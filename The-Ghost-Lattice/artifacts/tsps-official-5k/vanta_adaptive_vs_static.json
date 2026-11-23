@@ -1,0 +1,984 @@
+{
+  "kind": "vanta_sn8_stress_harness_v3",
+  "dataset": {
+    "episodes": 112,
+    "stride_bars": 600,
+    "calibration_episodes": 56,
+    "heldout_episodes": 56,
+    "calendar_days": 233.33333333333334,
+    "exposure_fraction": 0.16666666666666666,
+    "asset_count": 1
+  },
+  "selection": {
+    "rule": "max recency-weighted daily PnL / downside deviation on calibration half",
+    "chosen": {
+      "threshold_scaled": 0.02,
+      "max_leverage": 0.5,
+      "calibration_score": {
+        "calendar_days": 118,
+        "days_traded": 55,
+        "weighted_daily_pnl": 0.005432914485439504,
+        "unweighted_daily_pnl": 0.007105025308168066,
+        "downside_deviation": 0.014453625996116083,
+        "recency_adjusted_score": 0.37588591865455867,
+        "omega_daily": 3.0971514795202664,
+        "max_drawdown_daily_ledger": 0.122331468279456,
+        "last_10_day_pnl": 0.022505100163754732,
+        "last_10_day_weight": 0.4,
+        "final_equity": 2.214461909543366
+      },
+      "calibration_net_return": 1.214461909543366
+    },
+    "grid": [
+      {
+        "threshold_scaled": 0.0,
+        "max_leverage": 0.1,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 56,
+          "weighted_daily_pnl": 0.0010371055344268886,
+          "unweighted_daily_pnl": 0.0013315215630764323,
+          "downside_deviation": 0.0031542112673530725,
+          "recency_adjusted_score": 0.328800275733337,
+          "omega_daily": 2.7881739028943584,
+          "max_drawdown_daily_ledger": 0.027233743023863225,
+          "last_10_day_pnl": 0.0047676535086808025,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.1680746534453235
+        },
+        "calibration_net_return": 0.16807465344532346
+      },
+      {
+        "threshold_scaled": 0.0,
+        "max_leverage": 0.25,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 56,
+          "weighted_daily_pnl": 0.002626016160810545,
+          "unweighted_daily_pnl": 0.003376916209862139,
+          "downside_deviation": 0.007837728968273876,
+          "recency_adjusted_score": 0.33504809511024464,
+          "omega_daily": 2.820996021596497,
+          "max_drawdown_daily_ledger": 0.06675755605678975,
+          "last_10_day_pnl": 0.011968838093897705,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.4731685803139147
+        },
+        "calibration_net_return": 0.47316858031391473
+      },
+      {
+        "threshold_scaled": 0.0,
+        "max_leverage": 0.5,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 56,
+          "weighted_daily_pnl": 0.005364238869056087,
+          "unweighted_daily_pnl": 0.006916289492533298,
+          "downside_deviation": 0.01551750497688519,
+          "recency_adjusted_score": 0.3456895214176915,
+          "omega_daily": 2.876742579015471,
+          "max_drawdown_daily_ledger": 0.12923808654143298,
+          "last_10_day_pnl": 0.024103360695349463,
+          "last_10_day_weight": 0.4,
+          "final_equity": 2.163195608788824
+        },
+        "calibration_net_return": 1.1631956087888242
+      },
+      {
+        "threshold_scaled": 0.01,
+        "max_leverage": 0.1,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 56,
+          "weighted_daily_pnl": 0.0010445701316569556,
+          "unweighted_daily_pnl": 0.0013429082368172122,
+          "downside_deviation": 0.0030565392516668033,
+          "recency_adjusted_score": 0.3417492941035607,
+          "omega_daily": 2.844434402971352,
+          "max_drawdown_daily_ledger": 0.027233743023863225,
+          "last_10_day_pnl": 0.0047676535086808025,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.1696621557467364
+        },
+        "calibration_net_return": 0.16966215574673638
+      },
+      {
+        "threshold_scaled": 0.01,
+        "max_leverage": 0.25,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 56,
+          "weighted_daily_pnl": 0.002644435757364421,
+          "unweighted_daily_pnl": 0.0034050138995205936,
+          "downside_deviation": 0.007595846705805895,
+          "recency_adjusted_score": 0.3481423282730473,
+          "omega_daily": 2.8776501553846887,
+          "max_drawdown_daily_ledger": 0.06675755605678975,
+          "last_10_day_pnl": 0.011968838093897705,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.4781948925468362
+        },
+        "calibration_net_return": 0.4781948925468362
+      },
+      {
+        "threshold_scaled": 0.01,
+        "max_leverage": 0.5,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 56,
+          "weighted_daily_pnl": 0.005400279436363537,
+          "unweighted_daily_pnl": 0.006971266629103986,
+          "downside_deviation": 0.015041338713950643,
+          "recency_adjusted_score": 0.3590291754652696,
+          "omega_daily": 2.9340604412608076,
+          "max_drawdown_daily_ledger": 0.12923808654143298,
+          "last_10_day_pnl": 0.024103360695349463,
+          "last_10_day_weight": 0.4,
+          "final_equity": 2.1780603574580963
+        },
+        "calibration_net_return": 1.1780603574580963
+      },
+      {
+        "threshold_scaled": 0.02,
+        "max_leverage": 0.1,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 55,
+          "weighted_daily_pnl": 0.001051783588034196,
+          "unweighted_daily_pnl": 0.0013705373632661151,
+          "downside_deviation": 0.002937290148284343,
+          "recency_adjusted_score": 0.35807956821989056,
+          "omega_daily": 3.0035889377331344,
+          "max_drawdown_daily_ledger": 0.025701281310749693,
+          "last_10_day_pnl": 0.0044512317710893035,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.1735190432989775
+        },
+        "calibration_net_return": 0.1735190432989775
+      },
+      {
+        "threshold_scaled": 0.02,
+        "max_leverage": 0.25,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 55,
+          "weighted_daily_pnl": 0.0026618241514782814,
+          "unweighted_daily_pnl": 0.0034732611709972095,
+          "downside_deviation": 0.007299325464463965,
+          "recency_adjusted_score": 0.36466714142794504,
+          "omega_daily": 3.038266739173469,
+          "max_drawdown_daily_ledger": 0.06307250503872466,
+          "last_10_day_pnl": 0.011174762756196777,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.4904426407558868
+        },
+        "calibration_net_return": 0.49044264075588684
+      },
+      {
+        "threshold_scaled": 0.02,
+        "max_leverage": 0.5,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 55,
+          "weighted_daily_pnl": 0.005432914485439504,
+          "unweighted_daily_pnl": 0.007105025308168066,
+          "downside_deviation": 0.014453625996116083,
+          "recency_adjusted_score": 0.37588591865455867,
+          "omega_daily": 3.0971514795202664,
+          "max_drawdown_daily_ledger": 0.122331468279456,
+          "last_10_day_pnl": 0.022505100163754732,
+          "last_10_day_weight": 0.4,
+          "final_equity": 2.214461909543366
+        },
+        "calibration_net_return": 1.214461909543366
+      },
+      {
+        "threshold_scaled": 0.03,
+        "max_leverage": 0.1,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 53,
+          "weighted_daily_pnl": 0.00103887766474788,
+          "unweighted_daily_pnl": 0.0014011130506025504,
+          "downside_deviation": 0.002990819192273951,
+          "recency_adjusted_score": 0.347355556441381,
+          "omega_daily": 3.2387490652120836,
+          "max_drawdown_daily_ledger": 0.023921246634462174,
+          "last_10_day_pnl": 0.003494619303793134,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.1777978316428077
+        },
+        "calibration_net_return": 0.1777978316428077
+      },
+      {
+        "threshold_scaled": 0.03,
+        "max_leverage": 0.25,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 53,
+          "weighted_daily_pnl": 0.002628771123714375,
+          "unweighted_daily_pnl": 0.003548876973708263,
+          "downside_deviation": 0.007431271468392025,
+          "recency_adjusted_score": 0.3537444614822,
+          "omega_daily": 3.276409040253229,
+          "max_drawdown_daily_ledger": 0.05878282375965593,
+          "last_10_day_pnl": 0.008776019253389111,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.5040978773523814
+        },
+        "calibration_net_return": 0.5040978773523814
+      },
+      {
+        "threshold_scaled": 0.03,
+        "max_leverage": 0.5,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 53,
+          "weighted_daily_pnl": 0.005364170360841735,
+          "unweighted_daily_pnl": 0.0072534999171377295,
+          "downside_deviation": 0.014711322744249996,
+          "recency_adjusted_score": 0.3646286913893145,
+          "omega_daily": 3.3403601743071345,
+          "max_drawdown_daily_ledger": 0.11426241423657203,
+          "last_10_day_pnl": 0.017683495924074255,
+          "last_10_day_weight": 0.4,
+          "final_equity": 2.2553861452965434
+        },
+        "calibration_net_return": 1.2553861452965434
+      },
+      {
+        "threshold_scaled": 0.05,
+        "max_leverage": 0.1,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 51,
+          "weighted_daily_pnl": 0.0009493800676877029,
+          "unweighted_daily_pnl": 0.0013192220705137401,
+          "downside_deviation": 0.003073461498147518,
+          "recency_adjusted_score": 0.3088960340840213,
+          "omega_daily": 3.274551499521875,
+          "max_drawdown_daily_ledger": 0.01985721656873498,
+          "last_10_day_pnl": 0.0024548722359943875,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.1666082503062534
+        },
+        "calibration_net_return": 0.16660825030625337
+      },
+      {
+        "threshold_scaled": 0.05,
+        "max_leverage": 0.25,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 51,
+          "weighted_daily_pnl": 0.002403065370384016,
+          "unweighted_daily_pnl": 0.003340984030705798,
+          "downside_deviation": 0.007637666819632521,
+          "recency_adjusted_score": 0.3146334380817671,
+          "omega_daily": 3.3126346498872974,
+          "max_drawdown_daily_ledger": 0.04894943132717001,
+          "last_10_day_pnl": 0.006179943717070757,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.4687295275679668
+        },
+        "calibration_net_return": 0.4687295275679668
+      },
+      {
+        "threshold_scaled": 0.05,
+        "max_leverage": 0.5,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 51,
+          "weighted_daily_pnl": 0.004906136154943849,
+          "unweighted_daily_pnl": 0.006827030935100387,
+          "downside_deviation": 0.015123404071169693,
+          "recency_adjusted_score": 0.3244068684441619,
+          "omega_daily": 3.377312519037722,
+          "max_drawdown_daily_ledger": 0.09564045409278787,
+          "last_10_day_pnl": 0.012502396378717306,
+          "last_10_day_weight": 0.4,
+          "final_equity": 2.1510576841414872
+        },
+        "calibration_net_return": 1.1510576841414872
+      },
+      {
+        "threshold_scaled": 0.08,
+        "max_leverage": 0.1,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 46,
+          "weighted_daily_pnl": 0.0008779573619009633,
+          "unweighted_daily_pnl": 0.0012534696380258764,
+          "downside_deviation": 0.0028168113761267025,
+          "recency_adjusted_score": 0.3116848253816027,
+          "omega_daily": 3.484478786680415,
+          "max_drawdown_daily_ledger": 0.015736476171706218,
+          "last_10_day_pnl": 0.001632727073406448,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.1577477393873814
+        },
+        "calibration_net_return": 0.1577477393873814
+      },
+      {
+        "threshold_scaled": 0.08,
+        "max_leverage": 0.25,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 46,
+          "weighted_daily_pnl": 0.00222198375102946,
+          "unweighted_daily_pnl": 0.0031729854403332145,
+          "downside_deviation": 0.007000981005915666,
+          "recency_adjusted_score": 0.3173817710906422,
+          "omega_daily": 3.5242352095356013,
+          "max_drawdown_daily_ledger": 0.03890763815116613,
+          "last_10_day_pnl": 0.004120127939674756,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.4411157287703755
+        },
+        "calibration_net_return": 0.4411157287703755
+      },
+      {
+        "threshold_scaled": 0.08,
+        "max_leverage": 0.5,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 46,
+          "weighted_daily_pnl": 0.004535503254108629,
+          "unweighted_daily_pnl": 0.0064788890109746524,
+          "downside_deviation": 0.013866366208734009,
+          "recency_adjusted_score": 0.32708664878992244,
+          "omega_daily": 3.591754913090656,
+          "max_drawdown_daily_ledger": 0.07639637933476902,
+          "last_10_day_pnl": 0.008368013297507138,
+          "last_10_day_weight": 0.4,
+          "final_equity": 2.071486266368308
+        },
+        "calibration_net_return": 1.071486266368308
+      },
+      {
+        "threshold_scaled": 0.1,
+        "max_leverage": 0.1,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 43,
+          "weighted_daily_pnl": 0.0008155766341564632,
+          "unweighted_daily_pnl": 0.0011411245108548,
+          "downside_deviation": 0.002710020362685883,
+          "recency_adjusted_score": 0.30094852621260404,
+          "omega_daily": 3.49493797942477,
+          "max_drawdown_daily_ledger": 0.012669323282520526,
+          "last_10_day_pnl": 0.0019598551398866126,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.1426440378702154
+        },
+        "calibration_net_return": 0.1426440378702154
+      },
+      {
+        "threshold_scaled": 0.1,
+        "max_leverage": 0.25,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 43,
+          "weighted_daily_pnl": 0.0020637089615108445,
+          "unweighted_daily_pnl": 0.002888758987335938,
+          "downside_deviation": 0.006736050154604614,
+          "recency_adjusted_score": 0.30636781409653535,
+          "omega_daily": 3.5346860312067148,
+          "max_drawdown_daily_ledger": 0.03139232986542625,
+          "last_10_day_pnl": 0.00493452460746957,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.3946776612153866
+        },
+        "calibration_net_return": 0.3946776612153866
+      },
+      {
+        "threshold_scaled": 0.1,
+        "max_leverage": 0.5,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 43,
+          "weighted_daily_pnl": 0.004211136869529942,
+          "unweighted_daily_pnl": 0.005899107993241962,
+          "downside_deviation": 0.013343274997430623,
+          "recency_adjusted_score": 0.3155999460657775,
+          "omega_daily": 3.6021992824119144,
+          "max_drawdown_daily_ledger": 0.06186177229669353,
+          "last_10_day_pnl": 0.009985466663360976,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.9406174425210552
+        },
+        "calibration_net_return": 0.9406174425210552
+      },
+      {
+        "threshold_scaled": 0.15,
+        "max_leverage": 0.1,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 38,
+          "weighted_daily_pnl": 0.0006898377066923441,
+          "unweighted_daily_pnl": 0.0009230673346270922,
+          "downside_deviation": 0.00253174616006353,
+          "recency_adjusted_score": 0.27247506783027325,
+          "omega_daily": 3.8431186915139532,
+          "max_drawdown_daily_ledger": 0.009945724990894305,
+          "last_10_day_pnl": 0.0024594905997782357,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.1141140692053164
+        },
+        "calibration_net_return": 0.11411406920531642
+      },
+      {
+        "threshold_scaled": 0.15,
+        "max_leverage": 0.25,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 38,
+          "weighted_daily_pnl": 0.001741048961563507,
+          "unweighted_daily_pnl": 0.0023313797881897805,
+          "downside_deviation": 0.006291765753418136,
+          "recency_adjusted_score": 0.27671865574741794,
+          "omega_daily": 3.881128898989021,
+          "max_drawdown_daily_ledger": 0.024707078255129626,
+          "last_10_day_pnl": 0.006175160979844718,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.3095625607489316
+        },
+        "calibration_net_return": 0.3095625607489316
+      },
+      {
+        "threshold_scaled": 0.15,
+        "max_leverage": 0.5,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 38,
+          "weighted_daily_pnl": 0.00353756728303251,
+          "unweighted_daily_pnl": 0.004742736839736717,
+          "downside_deviation": 0.012459392583972623,
+          "recency_adjusted_score": 0.2839277484187413,
+          "omega_daily": 3.945478120010284,
+          "max_drawdown_daily_ledger": 0.04889496821871891,
+          "last_10_day_pnl": 0.012438574815632153,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.712359480737967
+        },
+        "calibration_net_return": 0.712359480737967
+      },
+      {
+        "threshold_scaled": 0.2,
+        "max_leverage": 0.1,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 35,
+          "weighted_daily_pnl": 0.0005480827343822511,
+          "unweighted_daily_pnl": 0.0007392072031646393,
+          "downside_deviation": 0.0020565000868811496,
+          "recency_adjusted_score": 0.26651238085453394,
+          "omega_daily": 4.17328295419349,
+          "max_drawdown_daily_ledger": 0.007830439160496687,
+          "last_10_day_pnl": 0.0018432971315125446,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.0905366342709182
+        },
+        "calibration_net_return": 0.09053663427091818
+      },
+      {
+        "threshold_scaled": 0.2,
+        "max_leverage": 0.25,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 35,
+          "weighted_daily_pnl": 0.0013807721970467751,
+          "unweighted_daily_pnl": 0.0018633536547697541,
+          "downside_deviation": 0.0051165029278093695,
+          "recency_adjusted_score": 0.2698663943964462,
+          "omega_daily": 4.2075692644263025,
+          "max_drawdown_daily_ledger": 0.019478637660700845,
+          "last_10_day_pnl": 0.004623107129933635,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.2415816547574152
+        },
+        "calibration_net_return": 0.24158165475741522
+      },
+      {
+        "threshold_scaled": 0.2,
+        "max_leverage": 0.5,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 35,
+          "weighted_daily_pnl": 0.0027971150682227623,
+          "unweighted_daily_pnl": 0.0037783612495190873,
+          "downside_deviation": 0.010151136210224294,
+          "recency_adjusted_score": 0.2755469939813721,
+          "omega_daily": 4.265480484395637,
+          "max_drawdown_daily_ledger": 0.03863481148219067,
+          "last_10_day_pnl": 0.009295820134974986,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.5400465365191933
+        },
+        "calibration_net_return": 0.5400465365191933
+      },
+      {
+        "threshold_scaled": 0.3,
+        "max_leverage": 0.1,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 21,
+          "weighted_daily_pnl": 0.0003607374595462435,
+          "unweighted_daily_pnl": 0.00044359944259560495,
+          "downside_deviation": 0.0018930689856833443,
+          "recency_adjusted_score": 0.19055695395909064,
+          "omega_daily": 5.599467577581676,
+          "max_drawdown_daily_ledger": 0.005226087875520629,
+          "last_10_day_pnl": 0.002030323950329427,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.0535011394986087
+        },
+        "calibration_net_return": 0.053501139498608685
+      },
+      {
+        "threshold_scaled": 0.3,
+        "max_leverage": 0.25,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 21,
+          "weighted_daily_pnl": 0.0009061252526083167,
+          "unweighted_daily_pnl": 0.0011152355222290534,
+          "downside_deviation": 0.004715389508193328,
+          "recency_adjusted_score": 0.19216339414461073,
+          "omega_daily": 5.635772549767622,
+          "max_drawdown_daily_ledger": 0.01302181014811106,
+          "last_10_day_pnl": 0.005081411910720757,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.1390378675192196
+        },
+        "calibration_net_return": 0.13903786751921965
+      },
+      {
+        "threshold_scaled": 0.3,
+        "max_leverage": 0.5,
+        "calibration_score": {
+          "calendar_days": 118,
+          "days_traded": 21,
+          "weighted_daily_pnl": 0.0018266243695685322,
+          "unweighted_daily_pnl": 0.002251415092983813,
+          "downside_deviation": 0.009373469069490981,
+          "recency_adjusted_score": 0.19487175516627864,
+          "omega_daily": 5.696895146099189,
+          "max_drawdown_daily_ledger": 0.025899636272387297,
+          "last_10_day_pnl": 0.0101815170242332,
+          "last_10_day_weight": 0.4,
+          "final_equity": 1.29691677586471
+        },
+        "calibration_net_return": 0.29691677586471
+      }
+    ]
+  },
+  "heldout": {
+    "episode_stats": {
+      "n": 56,
+      "net_return": 0.3195366300487039,
+      "annualized_return": 1.3809326460593838,
+      "sharpe": 2.79434136780768,
+      "sortino": 6.325566804414859,
+      "omega": 1.983627958873497,
+      "max_drawdown": 0.09962189350528083,
+      "mean": 0.005259747403389204,
+      "sd": 0.024914517368419545,
+      "worst_episode": -0.043421114161153906,
+      "best_episode": 0.10436762376947017
+    },
+    "sn8_score": {
+      "calendar_days": 118,
+      "days_traded": 53,
+      "weighted_daily_pnl": 0.005004567835885005,
+      "unweighted_daily_pnl": 0.002496151310083012,
+      "downside_deviation": 0.011006075612536002,
+      "recency_adjusted_score": 0.454709563341975,
+      "omega_daily": 1.983627958873497,
+      "max_drawdown_daily_ledger": 0.09962189350528083,
+      "last_10_day_pnl": 0.09778650901121055,
+      "last_10_day_weight": 0.4,
+      "final_equity": 1.319536630048704
+    },
+    "trades": 53,
+    "hit_rate": 0.6037735849056604,
+    "total_fees": 0.017673404672658675
+  },
+  "full_sample": {
+    "episode_stats": {
+      "n": 112,
+      "net_return": 1.9220636054900733,
+      "annualized_return": 4.351452691103778,
+      "sharpe": 4.160120646929032,
+      "sortino": 10.358283793757,
+      "omega": 2.6202768601206254,
+      "max_drawdown": 0.122331468279456,
+      "mean": 0.010115525365657385,
+      "sd": 0.03218470765735819,
+      "worst_episode": -0.04889496821871886,
+      "best_episode": 0.14180235885335613
+    },
+    "sn8_score": {
+      "calendar_days": 234,
+      "days_traded": 108,
+      "weighted_daily_pnl": 0.006684189821008467,
+      "unweighted_daily_pnl": 0.004841618978434304,
+      "downside_deviation": 0.012926105280244245,
+      "recency_adjusted_score": 0.5171077966713085,
+      "omega_daily": 2.6202768601206254,
+      "max_drawdown_daily_ledger": 0.122331468279456,
+      "last_10_day_pnl": 0.09778650901121055,
+      "last_10_day_weight": 0.4,
+      "final_equity": 2.9220636054900733
+    },
+    "trades": 108,
+    "hit_rate": 0.6481481481481481,
+    "total_fees": 0.03636852507430548
+  },
+  "baselines_heldout": {
+    "buy_hold_0p5x": {
+      "episode_stats": {
+        "n": 56,
+        "net_return": 0.04278958297799762,
+        "annualized_return": 0.14006503396986458,
+        "sharpe": 0.5407942744061957,
+        "sortino": 0.9686348394174595,
+        "omega": 1.1320474104830591,
+        "max_drawdown": 0.1480312212648901,
+        "mean": 0.0010928679198236213,
+        "sd": 0.0267486977747223,
+        "worst_episode": -0.06301231618327507,
+        "best_episode": 0.10849465462703867
+      },
+      "sn8_score": {
+        "calendar_days": 118,
+        "days_traded": 56,
+        "weighted_daily_pnl": -0.002638021854630868,
+        "unweighted_daily_pnl": 0.0005186491822891762,
+        "downside_deviation": 0.014933948290659454,
+        "recency_adjusted_score": -0.17664597488132713,
+        "omega_daily": 1.1320474104830591,
+        "max_drawdown_daily_ledger": 0.1480312212648901,
+        "last_10_day_pnl": -0.08645879634575471,
+        "last_10_day_weight": 0.4,
+        "final_equity": 1.0427895829779976
+      },
+      "trades": 56,
+      "hit_rate": 0.5178571428571429,
+      "total_fees": 0.019716666666666667
+    },
+    "naive_momentum": {
+      "episode_stats": {
+        "n": 56,
+        "net_return": -0.010457840497099524,
+        "annualized_return": -0.03235537641959996,
+        "sharpe": 0.07775308122584638,
+        "sortino": 0.11648992024897373,
+        "omega": 1.0178924909838916,
+        "max_drawdown": 0.15427020334291294,
+        "mean": 0.00015640147403275795,
+        "sd": 0.026625040945599556,
+        "worst_episode": -0.06395459457642405,
+        "best_episode": 0.10849465462703867
+      },
+      "sn8_score": {
+        "calendar_days": 118,
+        "days_traded": 56,
+        "weighted_daily_pnl": -0.0012525716389005016,
+        "unweighted_daily_pnl": 7.42244283545292e-05,
+        "downside_deviation": 0.01777131417774257,
+        "recency_adjusted_score": -0.07048278064147147,
+        "omega_daily": 1.0178924909838916,
+        "max_drawdown_daily_ledger": 0.15427020334291294,
+        "last_10_day_pnl": -0.03777764153998786,
+        "last_10_day_weight": 0.4,
+        "final_equity": 0.9895421595029005
+      },
+      "trades": 56,
+      "hit_rate": 0.5,
+      "total_fees": 0.019716666666666667
+    },
+    "flat": {
+      "episode_stats": {
+        "n": 56,
+        "net_return": 0.0,
+        "annualized_return": 0.0,
+        "sharpe": 0.0,
+        "sortino": 0.0,
+        "omega": 0.0,
+        "max_drawdown": 0.0,
+        "mean": 0.0,
+        "sd": 0.0,
+        "worst_episode": 0.0,
+        "best_episode": 0.0
+      },
+      "sn8_score": {
+        "calendar_days": 118,
+        "days_traded": 0,
+        "weighted_daily_pnl": 0.0,
+        "unweighted_daily_pnl": 0.0,
+        "downside_deviation": 0.0,
+        "recency_adjusted_score": 0.0,
+        "omega_daily": 0.0,
+        "max_drawdown_daily_ledger": 0.0,
+        "last_10_day_pnl": 0.0,
+        "last_10_day_weight": 0.4,
+        "final_equity": 1.0
+      },
+      "trades": 0,
+      "hit_rate": 0.0,
+      "total_fees": 0.0
+    }
+  },
+  "bootstrap_heldout": {
+    "draws": 5000,
+    "block_episodes": 5,
+    "net_return_ci95": [
+      -0.09112294791493189,
+      0.8006895821651333
+    ],
+    "net_return_median": 0.27659979885082897,
+    "p_net_positive": 0.9226,
+    "sharpe_ci95": [
+      -1.0205651588776472,
+      5.235915134202488
+    ],
+    "sharpe_median": 2.595761836979217,
+    "p_sharpe_above_1": 0.8346,
+    "p_sharpe_above_2": 0.646,
+    "max_drawdown_ci95": [
+      0.036786846729053,
+      0.19789816036636446
+    ],
+    "p_drawdown_under_15pct": 0.8908
+  },
+  "bootstrap_full": {
+    "draws": 5000,
+    "block_episodes": 5,
+    "net_return_ci95": [
+      0.36132938628628847,
+      4.385683245950699
+    ],
+    "net_return_median": 1.6026598066856117,
+    "p_net_positive": 0.9988,
+    "sharpe_ci95": [
+      1.5341530483885004,
+      5.8626530200515194
+    ],
+    "sharpe_median": 3.8494560825919817,
+    "p_sharpe_above_1": 0.9924,
+    "p_sharpe_above_2": 0.9444,
+    "max_drawdown_ci95": [
+      0.05610213963532471,
+      0.22367236951475672
+    ],
+    "p_drawdown_under_15pct": 0.7668
+  },
+  "worst_windows_heldout": {
+    "worst_rolling_episodes": 10,
+    "worst_rolling_return": -0.103869070856492,
+    "worst_rolling_start_episode": 31,
+    "worst_month_episodes": 14,
+    "worst_month_return": -0.0687336992751123,
+    "longest_losing_run": 8
+  },
+  "quartile_returns_full": [
+    0.7231206868150963,
+    0.2851461458781692,
+    0.1796638043535057,
+    0.11857007494762661
+  ],
+  "friction_stress_heldout": [
+    {
+      "friction_multiplier": 1.0,
+      "slippage_bps_per_leg": 0.0,
+      "net_return": 0.3195366300487039,
+      "sharpe": 2.79434136780768,
+      "omega": 1.983627958873497,
+      "max_drawdown": 0.09962189350528083,
+      "annualized": 1.3809326460593838
+    },
+    {
+      "friction_multiplier": 1.0,
+      "slippage_bps_per_leg": 2.0,
+      "net_return": 0.3063877461904032,
+      "sharpe": 2.6997095124385555,
+      "omega": 1.9354390611480983,
+      "max_drawdown": 0.10132937797252035,
+      "annualized": 1.3074901178438596
+    },
+    {
+      "friction_multiplier": 1.0,
+      "slippage_bps_per_leg": 5.0,
+      "net_return": 0.28690501200820284,
+      "sharpe": 2.557620784813018,
+      "omega": 1.8653653575529248,
+      "max_drawdown": 0.1038851474796735,
+      "annualized": 1.2015270495937305
+    },
+    {
+      "friction_multiplier": 1.0,
+      "slippage_bps_per_leg": 10.0,
+      "net_return": 0.25506516178020955,
+      "sharpe": 2.320439710504158,
+      "omega": 1.754213388066518,
+      "max_drawdown": 0.10813024750528698,
+      "annualized": 1.0355627157052112
+    },
+    {
+      "friction_multiplier": 2.0,
+      "slippage_bps_per_leg": 0.0,
+      "net_return": 0.29648498479044405,
+      "sharpe": 2.6277124181925706,
+      "omega": 1.899689449995852,
+      "max_drawdown": 0.10262814574412703,
+      "annualized": 1.2532073101019487
+    },
+    {
+      "friction_multiplier": 2.0,
+      "slippage_bps_per_leg": 2.0,
+      "net_return": 0.27076423834597096,
+      "sharpe": 2.438116326420914,
+      "omega": 1.8084427662891174,
+      "max_drawdown": 0.10602995923764655,
+      "annualized": 1.1162878430283323
+    },
+    {
+      "friction_multiplier": 2.0,
+      "slippage_bps_per_leg": 5.0,
+      "net_return": 0.23311877141433968,
+      "sharpe": 2.153183070420999,
+      "omega": 1.6807348816011942,
+      "max_drawdown": 0.11111094733916606,
+      "annualized": 0.9262620032425253
+    },
+    {
+      "friction_multiplier": 2.0,
+      "slippage_bps_per_leg": 10.0,
+      "net_return": 0.17279269939948882,
+      "sharpe": 1.676932534759239,
+      "omega": 1.4919545058997443,
+      "max_drawdown": 0.11952160053994729,
+      "annualized": 0.6465072107003602
+    },
+    {
+      "friction_multiplier": 3.0,
+      "slippage_bps_per_leg": 0.0,
+      "net_return": 0.2738283998677271,
+      "sharpe": 2.4608610683522114,
+      "omega": 1.8191785362821986,
+      "max_drawdown": 0.10562537237700816,
+      "annualized": 1.1322937978379715
+    },
+    {
+      "friction_multiplier": 3.0,
+      "slippage_bps_per_leg": 2.0,
+      "net_return": 0.23609388809060006,
+      "sharpe": 2.1759858980527786,
+      "omega": 1.690514754724711,
+      "max_drawdown": 0.11070842806730984,
+      "annualized": 0.9408392423646887
+    },
+    {
+      "friction_multiplier": 3.0,
+      "slippage_bps_per_leg": 5.0,
+      "net_return": 0.18153891834765812,
+      "sharpe": 1.7475163425147962,
+      "omega": 1.5181925332545938,
+      "max_drawdown": 0.11828433085426038,
+      "annualized": 0.6852286770081006
+    },
+    {
+      "friction_multiplier": 3.0,
+      "slippage_bps_per_leg": 10.0,
+      "net_return": 0.09581601337990509,
+      "sharpe": 1.0305757962357278,
+      "omega": 1.2751352796773583,
+      "max_drawdown": 0.13117198690275916,
+      "annualized": 0.3314413888916874
+    }
+  ],
+  "rules": {
+    "crypto_spread_rate_per_leg": 0.0003,
+    "crypto_carry_apr": 0.1095,
+    "max_crypto_leverage": 0.5,
+    "crypto_portfolio_multiplier": 10.0,
+    "portfolio_leverage_cap": 10.0,
+    "close_before_flip": true,
+    "uni_directional": true,
+    "recency_window_days": 10,
+    "recency_window_weight": 0.4,
+    "daily_ledger_zero_filled": true
+  },
+  "note": "Offline stress replay on official TSPS history. Daily ledger and recency weights mirror SN8 scoring shape; not a live validator score.",
+  "adaptive_holdout": {
+    "readout": "anchored_sliding_window_ridge",
+    "window": 128,
+    "refit_every": 8,
+    "anchor_weight": 1.0,
+    "alpha": 10.0,
+    "backprop": false,
+    "episode_stats": {
+      "n": 56,
+      "net_return": 0.2685874537692232,
+      "annualized_return": 1.1049669859226983,
+      "sharpe": 2.4327858899530646,
+      "sortino": 2.982549354218918,
+      "omega": 1.7875953058695337,
+      "max_drawdown": 0.16961935032974804,
+      "mean": 0.004562358404902273,
+      "sd": 0.02482290251914085,
+      "worst_episode": -0.0996775471825665,
+      "best_episode": 0.0668470374961434
+    },
+    "sn8_score": {
+      "calendar_days": 118,
+      "days_traded": 53,
+      "weighted_daily_pnl": 0.00478760236968907,
+      "unweighted_daily_pnl": 0.002165187039614638,
+      "downside_deviation": 0.020247378944735387,
+      "recency_adjusted_score": 0.236455413945513,
+      "omega_daily": 1.7875953058695337,
+      "max_drawdown_daily_ledger": 0.16961935032974804,
+      "last_10_day_pnl": 0.09778650901121055,
+      "last_10_day_weight": 0.4,
+      "final_equity": 1.2685874537692232
+    },
+    "trades": 53,
+    "hit_rate": 0.6037735849056604,
+    "bootstrap": {
+      "draws": 5000,
+      "block_episodes": 5,
+      "net_return_ci95": [
+        -0.23707017686298293,
+        0.7388383189809995
+      ],
+      "net_return_median": 0.19978029699578514,
+      "p_net_positive": 0.7844,
+      "sharpe_ci95": [
+        -1.9665177494058752,
+        6.529368394243349
+      ],
+      "sharpe_median": 2.0269622878100817,
+      "p_sharpe_above_1": 0.6702,
+      "p_sharpe_above_2": 0.5038,
+      "max_drawdown_ci95": [
+        0.0285350121727563,
+        0.34150499870841483
+      ],
+      "p_drawdown_under_15pct": 0.4702
+    },
+    "note": "post-forecast feedback only; calibration episodes are the sole anchor"
+  },
+  "adaptive_vs_static": {
+    "static_net_return": 0.3195366300487039,
+    "adaptive_net_return": 0.2685874537692232,
+    "delta_net_return": -0.0509491762794807,
+    "static_sharpe": 2.79434136780768,
+    "adaptive_sharpe": 2.4327858899530646,
+    "delta_sharpe": -0.3615554778546155,
+    "static_omega": 1.983627958873497,
+    "adaptive_omega": 1.7875953058695337,
+    "same_threshold_and_leverage": true,
+    "selection_unchanged": "threshold and leverage are the static grid choice, so the delta is adaptation alone"
+  }
+}

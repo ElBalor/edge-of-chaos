@@ -60,6 +60,27 @@ recency score); where the two disagree, v3 is the number of record.
 | Max drawdown | 9.18% | 14.80% | 15.43% |
 | Hit rate | **58.8%** (30/51) | 51.8% | 50.0% |
 
+### The adaptive readout, and why it is not the headline
+
+`OnlineAdaptiveTSPSReadout` is the live path: frozen core, one anchored
+sliding-window ridge per sparse horizon, exact dual refit whenever a horizon
+closes, feedback only after the forecast it follows. Two files measure it against
+the static readout with identical policy, friction and holdout:
+
+| Readout | Net | Sharpe | Max DD |
+|---|---:|---:|---:|
+| Static (tuned ridge, published artifact) | **+31.95%** | **2.79** | **9.96%** |
+| Adaptive, shipped defaults | +26.86% | 2.43 | 16.96% |
+| Adaptive, tuned on a nested calibration split (108 configs) | +18.61% | 1.81 | 15.32% |
+
+`vanta_adaptive_vs_static.json` is the A/B; `vanta_adaptive_tune.json` holds the
+108-configuration sweep, its winner (`window 32`, `anchor_weight 0`,
+`alpha 100`, `refit_every 1`), the +53.95% it earned on the tuning block, and the
++18.61% it returned out of sample. The adaptive path loses at this sample
+spacing because one episode per 600 bars gives it a trickle of stale labels; a
+dense five-minute feed is the only place its advantage can be measured, which is
+exactly what a testnet run supplies.
+
 ### What these files supersede, and why
 
 `vanta_official_audit.json` and `vanta_adaptive_eval.json` are kept only so the
