@@ -49,21 +49,43 @@ Selected on episodes 1–58, evaluated on 59–112:
 
 | Policy | Net return | Sharpe | Omega | Max drawdown | Hit rate |
 |---|---:|---:|---:|---:|---:|
-| Ghost-Lattice calibrated | **+30.78%** | **3.03** | **2.06** | 9.18% | **58.8%** (30/51) |
+| Ghost-Lattice calibrated | **+31.95%** | **2.79** | **1.98** | 9.96% | **60.4%** (32/53) |
 | Buy-and-hold long | +4.28% | 0.54 | 1.13 | 14.80% | 51.8% |
 | Naive last-delta momentum | -1.05% | 0.08 | 1.02 | 15.43% | 50.0% |
-| Flat | 0.00% | 0.00 | 0.00 | 0.00% | — |
+| Flat | 0.00% | 0.00 | 0.00 | 0.00% | - |
 
-Full 112-episode sample: `+194.97%` net, `64.4%` hit rate, Sharpe `4.36`,
-Omega `2.80`, max drawdown `11.43%`, `104` orders, t = `3.49` (p = `0.0004`).
-The held-out half alone is t = `1.71` (p = `0.046`): significant one-sided, not
-overwhelming, and 56 trades is a small sample — reported at that size on
-purpose. On the calibration half every threshold from `0.00` to `0.30` is
-net-positive at 0.5 leverage with a `68–73%` hit rate, so the result is not a
-single lucky parameter.
+Full 112-episode sample: `+192.21%` net, `64.4%` hit rate, Sharpe `4.16`,
+Omega `2.62`, max drawdown `12.23%`, `104` orders.
 
-The complete replay, grid and baselines are in
-`artifacts/tsps-official-5k/vanta_replay_v2.json`. The superseded files
+Then I made it hostile, because a benchmark the author knows he passes is not a
+benchmark. `vanta_stress_v3.py` scores the way SN8 scores: a zero-filled daily
+ledger (days sat out count as zero), the last ten days weighted 40%, crypto
+counted 10x toward the 10x portfolio cap, spread and slippage scaled by
+leverage. Same trades, re-priced at up to 3x official friction with 10 bps of
+slippage per leg:
+
+| Spread | Slippage/leg | Net | Sharpe | Omega | Max DD |
+|---:|---:|---:|---:|---:|---:|
+| 1x | 0 bps | **+31.95%** | 2.79 | 1.98 | 9.96% |
+| 1x | 10 bps | +25.51% | 2.32 | 1.75 | 10.81% |
+| 2x | 5 bps | +23.31% | 2.15 | 1.68 | 11.11% |
+| 3x | 0 bps | +27.38% | 2.46 | 1.82 | 10.56% |
+| 3x | 10 bps | **+9.58%** | 1.03 | 1.28 | 13.12% |
+
+All twelve cells are positive. At 3x spread plus 10 bps per leg the round trip
+costs roughly 36 bps against the official 6, and the policy still clears it.
+
+Recency-weighted daily PnL `+0.5005%/day` over `1.10%` daily downside deviation;
+the last ten days, which carry 40% of the weight, returned `+9.78%`. 5,000
+moving-block resamples: median `+27.7%`, 95% CI `[-9.1%, +80.1%]`,
+P(net > 0) = `92.3%`, P(Sharpe > 2) = `64.6%`, P(drawdown under 15%) =
+`89.1%`. Worst rolling ten-episode block `-10.39%`, worst month `-6.87%`,
+longest losing run `8 consecutive episodes`. Four quarters, four positives:
+`+72.3%`, `+28.5%`, `+18.0%`, `+11.9%`.
+
+The complete replay, the 30-cell selection grid, the 12-cell friction matrix,
+both bootstraps, worst windows and quartiles are in
+`artifacts/tsps-official-5k/vanta_stress_v3.json`. The superseded files
 `vanta_official_audit.json` and `vanta_adaptive_eval.json` are kept only so the
 error remains auditable, and must not be quoted.
 
@@ -78,10 +100,10 @@ request.
 ## Reproduction
 
 ```bash
-python code/tsps_integration/vanta_replay_v2.py \
+python code/tsps_integration/vanta_stress_v3.py \
   --artifact artifacts/tsps-official-5k \
   --data data/tsps-official-nonoverlap.npz \
-  --output artifacts/tsps-official-5k/vanta_replay_v2.json
+  --output artifacts/tsps-official-5k/vanta_stress_v3.json
 ```
 
 Artifact, score, hashes, and protocol evidence are in

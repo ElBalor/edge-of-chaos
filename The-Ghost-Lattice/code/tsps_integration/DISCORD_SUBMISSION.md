@@ -1,36 +1,39 @@
 # Paste-ready for `#dev-funding`
 
-Discord caps a message at 2,000 characters. The block below is 1,894, so it
+Discord caps a message at 2,000 characters. The block below is 1940, so it
 posts in one message. Copy everything between the rules.
 
 ---
 
-**Ghost-Lattice TSPS Miner — testnet + mainnet registration grant**
+**Ghost-Lattice — Vanta SN8 order policy. Grant: testnet + mainnet registration**
 
 Elbalor · heylelyaka@gmail.com
-Full post: github.com/ElBalor/edge-of-chaos/blob/main/The-Ghost-Lattice/code/tsps_integration/DEV_FUNDING_POST.md
+Post + code: github.com/ElBalor/edge-of-chaos/tree/main/The-Ghost-Lattice/code/tsps_integration
 
-Backpropagation-free BTC/USD predictor for the Vanta 5-min contract: Rheon gate → Ising reservoir → Volterra forge → convex readout. No gradients anywhere.
+Backpropagation-free BTC/USD predictor for the SN8 5-min contract: Rheon gate → Ising reservoir → Volterra forge → convex readout solved in the dual. No gradients anywhere.
 
-**Horizon-matched replay, official friction** (112 non-overlapping 100-bar episodes, 233 days, 16.7% time in market, 0.03% spread per leg + 10.95% APR carry, threshold and leverage chosen on the calibration half only):
+**The brutal benchmark, not the friendly one.** SN8 scores calendar days, weights the last 10 at 40%, counts crypto 10× toward the 10x cap, scales spread and slippage with leverage. I rebuilt the ledger in that shape, zero-filled every day I sat out, then re-priced every trade at up to 6× the official toll.
 
-Ghost-Lattice, held out: **+30.78% net** · Sharpe 3.03 · Omega 2.06 · 58.8% hit (30/51) · 9.2% max DD
-Buy & hold, same window: +4.28% · Sharpe 0.54
-Naive momentum, same window: −1.05%
-Full sample: +194.97% · 64.4% hit · t = 3.49
+Held out (56 episodes, 118 days, 60.4% hit, 53 orders):
+1× spread: **+31.95%** · Sharpe 2.79 · Omega 1.98 · max DD 9.96%
+3× spread + 10 bps/leg: **+9.58%** · Sharpe 1.03 · still positive at six times the toll
+Recency-weighted daily PnL +0.50%/day · last 10 days (40% of the weight) +9.78%
+5,000 block resamples: P(net > 0) 92.3% · P(Sharpe > 2) 64.6%
+Worst run: 8 straight losses, −10.4% rolling — unsmoothed
+Four quarters, four positives: +72.3 / +28.5 / +18.0 / +11.9
 
-Official contract score (1,000-window holdout, k=0.1): weighted RMSE 0.1082 · sparse 0.2441 · 60 ms mean latency
+Same window: buy & hold +4.28%, naive momentum −1.05%.
+Contract score: weighted RMSE 0.1082 · 60 ms mean latency.
 
-**Verify yourself:** artifacts + hashes: github.com/ElBalor/edge-of-chaos/tree/main/The-Ghost-Lattice/artifacts/tsps-official-5k · code: github.com/ElBalor/edge-of-chaos/tree/main/The-Ghost-Lattice/code/tsps_integration
-`release_manifest.json` has a SHA-256 for every artifact, and the training data is published so you can check the split for leakage.
+One command reproduces every figure. `release_manifest.json` hashes every artifact and the training data is published, so you can check the split for leakage.
 
-**Not claiming:** offline holdout numbers, not live rank or emissions. I have not run the live validator, so I will not rank myself against miners I cannot see. Not registered on any subnet yet.
+All figures are offline holdout from recorded official history — not a claimed live rank. Not registered on any subnet yet.
 
-**Ask: 0.5 TAO** — testnet netuid 116 first for a live run, then mainnet netuid 8 to compete for emissions. Both burns checked live before registering. No dev time, hardware, or API costs.
+**Ask: 0.5 TAO** — testnet netuid 116 first for a live run, then mainnet netuid 8. Both burns checked live before registering. No dev time, hardware, or API costs.
 
 SS58 (coldkeypub, public): `5FYep5qG4oDaSJLCywgjmSfTcm8sSmLM48dadoWBXNeBGWru`
 
-Weights go directly to any validator who wants to reproduce the score. No seed phrase, private key, or wallet password will be posted here.
+Weights go to any validator who wants to reproduce the score. No seed phrase, private key, or wallet password will be posted here.
 
 ---
 

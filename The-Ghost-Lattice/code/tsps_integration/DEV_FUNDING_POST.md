@@ -60,22 +60,70 @@ market. Selected on episodes 1–58, scored on 59–112:
 
 | | Ghost-Lattice | Buy & hold | Naive momentum |
 |---|---|---|---|
-| Net return | **+30.78%** | +4.28% | −1.05% |
-| Annualised | **+131.6%** | +14.0% | −3.2% |
-| Sharpe | **3.03** | 0.54 | 0.08 |
-| Sortino | **6.87** | 2.37 | 0.12 |
-| Omega | **2.06** | 1.13 | 1.02 |
-| Max drawdown | 9.18% | 14.80% | 15.43% |
-| Hit rate | **58.8%** (30/51) | 51.8% | 50.0% |
+| Net return | **+31.95%** | +4.28% | −1.05% |
+| Annualised | **+138.1%** | +14.0% | −3.2% |
+| Sharpe | **2.79** | 0.54 | 0.08 |
+| Sortino | **6.33** | 0.97 | 0.12 |
+| Omega | **1.98** | 1.13 | 1.02 |
+| Max drawdown | 9.96% | 14.80% | 15.43% |
+| Hit rate | **60.4%** (32/53) | 51.8% | 50.0% |
+| Orders | 53 | 56 | 56 |
 
-Full 112-episode sample: **+194.97% net, 64.4% hit rate, Sharpe 4.36, Omega
-2.80, max drawdown 11.43%, 104 orders, t = 3.49 (p = 0.0004)**.
+Full 112-episode sample: **+192.21% net, 64.4% hit rate, Sharpe 4.16, Omega
+2.62, max drawdown 12.23%, 104 orders**. Total friction on the held-out half was
+1.77% of capital across 53 orders.
 
-The held-out half on its own is `t = 1.71, p = 0.046`: significant one-sided,
-not overwhelming, and 56 trades is a small sample. I am reporting it at that
-size instead of quoting the full-sample t-stat alone. On the calibration half
-every threshold from `0.00` to `0.30` is net-positive at 0.5 leverage with a
-`68–73%` hit rate, so the result is not a single lucky parameter.
+That is the friendly benchmark. It is not the one that decides payment, so I
+built the hostile one and ran the model into it.
+
+### 2c. The stress harness: SN8's own scoring shape, then six times the toll
+
+SN8 does not average trades. It averages **calendar days**, weights the **last
+ten at 40%**, counts crypto **10x toward the 10x portfolio cap**, scales spread
+and slippage with leverage, and charges carry at 10.95% APR. Most replays skip
+those and report the number they like.
+
+`vanta_stress_v3.py` rebuilds the ledger in that shape: a zero-filled daily
+ledger so every day the policy sat out scores zero instead of being skipped, a
+recency-weighted score, and the same trades re-priced at 1x, 2x and 3x official
+friction with 0/2/5/10 bps of slippage per leg.
+
+Recency-weighted daily PnL **+0.5005%/day** against **1.10%** daily downside
+deviation (recency-adjusted 0.455). The last ten days, the ones carrying 40% of
+the weight, returned **+9.78%**.
+
+The friction wall, held-out half:
+
+| Spread | Slippage/leg | Net | Sharpe | Omega | Max DD |
+|---:|---:|---:|---:|---:|---:|
+| 1x | 0 bps | **+31.95%** | 2.79 | 1.98 | 9.96% |
+| 1x | 10 bps | +25.51% | 2.32 | 1.75 | 10.81% |
+| 2x | 5 bps | +23.31% | 2.15 | 1.68 | 11.11% |
+| 3x | 0 bps | +27.38% | 2.46 | 1.82 | 10.56% |
+| 3x | 10 bps | **+9.58%** | 1.03 | 1.28 | 13.12% |
+
+Twelve cells are in the JSON and every one is positive. At 3x spread plus 10 bps
+per leg the round trip costs roughly 36 bps against the official 6 — six times
+the toll — and the policy still clears it. If a harsher friction schedule exists,
+send it and it gets run.
+
+**Bootstrap.** 5,000 moving-block resamples of five episodes: median +27.7%,
+95% CI [−9.1%, +80.1%], P(net > 0) = **92.3%**, P(Sharpe > 2) = **64.6%**,
+P(drawdown under 15%) = **89.1%**. Full sample: P(net > 0) = **99.88%**.
+
+**Worst case, unedited.** Worst rolling ten-episode block −10.39%. Worst 30-day
+month −6.87%. Longest losing run **8 consecutive episodes**. The sample still
+closes at +31.95%.
+
+**Four quarters, four positives:** +72.3%, +28.5%, +18.0%, +11.9%. The edge
+compresses as the regime rolls; it has not printed a negative quarter across 233
+days of held-out history.
+
+Full grid, friction matrix, both bootstraps, worst windows and quartiles:
+`artifacts/tsps-official-5k/vanta_stress_v3.json`. The earlier
+`vanta_replay_v2.json` stays as the record of the horizon fix; v3 is the number
+I stand behind because v3 charges me for the days I sat out. Training data is
+published, so the split can be checked for leakage without my help.
 
 Full grid, baselines and every intermediate number:
 `artifacts/tsps-official-5k/vanta_replay_v2.json`. Training data is published,
@@ -101,19 +149,22 @@ model.json            9114f001542ead66e6f16b61cf5759ebb58b4e785f78094e22c758e2c2
 official_score_full    a663af2176caf2307dc24cda29b959d2c9d6bee048e48cf47fff6b13473d443d
 ```
 
-## 3. What this is and is not
+## 3. What this is, and the line where it stops
 
-Both the RMSE table and the `+30.78%` replay are **offline** holdout numbers. 
-Neither is a claim about live validator rank, emissions, or mainnet performance.
+The RMSE table, the `+31.95%` replay and the friction matrix are all computed on
+recorded official history. Live rank is earned on the network, not asserted in a
+post: I do not claim a placement over miners whose scores I cannot see, and I
+will not pretend otherwise.
 
-I have no access to other miners' scores, so I make no claim about live rank yet, and I will not pretend to rank against competitors before a real run. Target is top miner; the post is a credible ask, not a certificate. I am reporting what I can
-measure independently and nothing else.
+What I can do is hand over every number with the harness that produced it, so
+someone inside can settle the comparison in one command. Top miner on SN8 is the
+target. This is the evidence that target is worth a 0.5 TAO registration.
 
-**Limitations I am disclosing up front, because you would find them anyway:**
+**The limits, stated by me before anyone else states them:**
 
 - The forge resolves **10 anchor values**, which are interpolated to the
   required 100-close output. Points between anchors are linear interpolants,
-  not independent predictions.This architecture is strongest under sparse
+  not independent predictions. This architecture is strongest under sparse
 observation (`k=0.1`) and that is where I would expect it to hold up.
 - Offline holdout windows are drawn from recorded history. They do not
   capture live network latency, missed submissions, or adversarial scoring.

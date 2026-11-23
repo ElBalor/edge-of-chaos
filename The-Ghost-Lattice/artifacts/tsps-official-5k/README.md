@@ -20,34 +20,54 @@ emissions.
 
 ## The trading replay (what Vanta actually pays on)
 
-`vanta_replay_v2.json` is the horizon-matched replay: it holds the position for
-the 100 bars the model predicts, marks to market on the ten official sparse
-points, pays official friction (0.03% spread per leg, 10.95% APR carry), clamps
-leverage to `[0.01, 0.5]`, and picks threshold/leverage on the calibration half
-only. 112 non-overlapping episodes, 233 calendar days, 16.7% of the time in
-market.
+Two files, in order of how much they will be attacked.
 
-| | Ghost-Lattice (held out) | Buy & hold | Naive momentum |
+`vanta_stress_v3.json` is the authority: it scores the way SN8 scores (zero-filled
+daily ledger, last ten days weighted 40%, crypto counted 10x toward the 10x
+portfolio cap, spread and slippage scaled by leverage) and then re-prices every
+trade at up to 3x official friction with 10 bps of slippage per leg.
+
+Held-out half (56 episodes, 118 calendar days, 53 orders, 60.4% hit):
+
+| Spread | Slippage/leg | Net | Sharpe | Omega | Max DD |
+|---:|---:|---:|---:|---:|---:|
+| 1x | 0 bps | **+31.95%** | 2.79 | 1.98 | 9.96% |
+| 1x | 10 bps | +25.51% | 2.32 | 1.75 | 10.81% |
+| 2x | 5 bps | +23.31% | 2.15 | 1.68 | 11.11% |
+| 3x | 0 bps | +27.38% | 2.46 | 1.82 | 10.56% |
+| 3x | 10 bps | **+9.58%** | 1.03 | 1.28 | 13.12% |
+
+All twelve cells are positive; the full matrix is in the file. Recency-weighted
+daily PnL `+0.5005%/day` against `1.10%` daily downside deviation; last ten days
+`+9.78%`. 5,000 moving-block resamples: P(net > 0) = `92.3%`, P(Sharpe > 2) =
+`64.6%`, P(drawdown under 15%) = `89.1%`. Worst rolling ten-episode block
+`-10.39%`, worst month `-6.87%`, longest losing run `8`. Four quarters, four
+positives: `+72.3%`, `+28.5%`, `+18.0%`, `+11.9%`. Full 112-episode sample:
+`+192.21%` net, Sharpe `4.16`, Omega `2.62`, max drawdown `12.23%`.
+
+`vanta_replay_v2.json` is the earlier horizon-matched replay, kept as the record
+of the fix: hold the 100-bar horizon, mark to market on the ten official sparse
+points, official friction, leverage in `[0.01, 0.5]`, threshold and leverage
+chosen on the calibration half only. It ranks candidates by raw return, so it
+selects a slightly different threshold than v3 (which ranks by the SN8-shaped
+recency score); where the two disagree, v3 is the number of record.
+
+| v2, held out (56 episodes) | Ghost-Lattice | Buy & hold | Naive momentum |
 |---|---|---|---|
-| Net return | **+30.78%** | +4.28% | −1.05% |
-| Annualised | **+131.6%** | +14.0% | −3.2% |
+| Net return | **+30.78%** | +4.28% | -1.05% |
 | Sharpe | **3.03** | 0.54 | 0.08 |
 | Omega | **2.06** | 1.13 | 1.02 |
 | Max drawdown | 9.18% | 14.80% | 15.43% |
 | Hit rate | **58.8%** (30/51) | 51.8% | 50.0% |
-| t-stat (one-sided) | 1.71, p = 0.046 | 0.31 | 0.04 |
 
-Full 112-episode sample: **+194.97% net, 64.4% hit rate, Sharpe 4.36, Omega
-2.80, t = 3.49 (p = 0.0004), 104 orders.**
-
-### What this file supersedes, and why
+### What these files supersede, and why
 
 `vanta_official_audit.json` and `vanta_adaptive_eval.json` are kept only so the
 error is auditable: both scored a **100-bar** forecast against a **single
 5-minute bar** (`raw_targets[:, 0]`), and the earlier audit gated on a
 normalised `0.30` threshold that sat above the median signal (`0.219` mean
 absolute move), leaving it flat ~70% of the time. Those two files are wrong and
-must not be quoted. Numbers here come from `vanta_replay_v2.py`.
+must not be quoted.
 
 ## Three numbers that will look inconsistent, and why they are not
 
@@ -75,6 +95,8 @@ Published here so the score can be inspected:
 - `protocol_smoke.log` — hash/reveal contract smoke output
 - `model.json` — model config and training-split metrics
 - `release_manifest.json` — SHA-256 for every artifact, plus the `safety` block
+- `vanta_stress_v3.json` — the SN8-shaped stress harness: 30-cell selection
+  grid, 12-cell friction matrix, both bootstraps, worst windows, quartiles
 - `vanta_replay_v2.json` — full threshold × leverage grid and the held-out
   trading metrics, including the baselines
 

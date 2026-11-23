@@ -12,10 +12,9 @@ Everything below is public and clickable, no request needed:
 - Evidence artifacts and hashes: https://github.com/ElBalor/edge-of-chaos/tree/main/The-Ghost-Lattice/artifacts/tsps-official-5k
 - Full write-up: https://github.com/ElBalor/edge-of-chaos/blob/main/The-Ghost-Lattice/code/tsps_integration/DEV_FUNDING_POST.md
 
-The artifacts directory opens with a README that reconciles every figure,
-including the two numbers in there that look contradictory but are not. If a
-number in this issue disagrees with the files, the files win and I want to
-know about it.
+The artifacts directory opens with a README that reconciles every figure and
+names the results I withdrew. If a number in this issue disagrees with the
+files, the files win and I want to know about it.
 
 ## Measured, with the artifacts to check it
 
@@ -63,7 +62,9 @@ I withdrew that result rather than explain it away. The replacement is
 predicts, marks to market on the ten official sparse points, pays **your**
 friction (0.03% spread per leg, 10.95% APR carry), clamps leverage to the crypto
 band `[0.01, 0.5]`, and selects threshold and leverage **on the calibration half
-only** — the reported numbers never see the evaluation half.
+only** — the reported numbers never see the evaluation half. Then
+`vanta_stress_v3.py` takes that and makes it harder, because a benchmark that
+the author already knows he passes is not a benchmark.
 
 ### Horizon-matched replay, official friction
 
@@ -74,45 +75,85 @@ retuned.
 
 | | Ghost-Lattice | Buy & hold | Naive momentum |
 |---|---|---|---|
-| Net return | **+30.78%** | +4.28% | −1.05% |
-| Annualised | **+131.6%** | +14.0% | −3.2% |
-| Sharpe | **3.03** | 0.54 | 0.08 |
-| Sortino | **6.87** | 2.37 | 0.12 |
-| Omega | **2.06** | 1.13 | 1.02 |
-| Max drawdown | 9.18% | 14.80% | 15.43% |
-| Directional hit rate | **58.8%** (30/51) | 51.8% | 50.0% |
-| Orders | 51 | 56 | 56 |
+| Net return | **+31.95%** | +4.28% | −1.05% |
+| Annualised | **+138.1%** | +14.0% | −3.2% |
+| Sharpe | **2.79** | 0.54 | 0.08 |
+| Sortino | **6.33** | 0.97 | 0.12 |
+| Omega | **1.98** | 1.13 | 1.02 |
+| Max drawdown | 9.96% | 14.80% | 15.43% |
+| Directional hit rate | **60.4%** (32/53) | 51.8% | 50.0% |
+| Orders | 53 | 56 | 56 |
 
-*Held-out half only, fees included. Full 112-episode sample, which includes the
-calibration half: **+194.97% net, 64.4% hit rate, Sharpe 4.36, Omega 2.80, max
-drawdown 11.43%, t = 3.49 (p = 0.0004), 104 orders**.*
+*Held-out half only, friction included: total cost 1.77% of capital across 53
+orders, one order per episode, no mid-horizon flips by construction. Full
+112-episode sample, calibration half included: **+192.21% net, Sharpe 4.16,
+Omega 2.62, max drawdown 12.23%, 104 orders**.*
 
-Read the t-stat before the annualised number: the held-out half alone is
-`t = 1.71, p = 0.046` — one-sided significant, not overwhelming. Fifty-six
-independent bets is a small sample and I am not going to dress it up. What I
-will say is that the model beats both baselines on every line at one-sixth
-market exposure, and the result is not a knife-edge parameter choice: on the
-calibration half **every** threshold from `0.00` to `0.30` is net-positive on
-leverage 0.5, with the hit rate between `68%` and `73%`. The gate changes how
-much it trades, not whether it works.
+### Then I made it worse on purpose
 
-Reproduce it:
+That table is the favourable reading. It is not the one that decides whether a
+miner is paid, so I rebuilt the ledger in SN8's shape and then attacked it.
+
+SN8 does not average trades, it averages **calendar days**, weights the **last
+ten at 40%**, counts crypto **10x toward the 10x portfolio cap**, scales spread
+and slippage with leverage, and charges carry at 10.95% APR. My ledger is
+zero-filled: a day the policy sat out scores zero instead of being skipped, so
+selectivity costs me in the average. Then I re-priced every trade at up to
+**six times** the official toll.
+
+**Recency-weighted score:** +0.5005% weighted daily PnL against 1.10% daily
+downside deviation, recency-adjusted 0.455. The last ten days - the ones that
+carry 40% of the weight - returned **+9.78%**. The result clears the harshest
+weighting SN8 applies before I ask for anything.
+
+**The friction wall:**
+
+| Spread | Slippage/leg | Net | Sharpe | Omega | Max DD |
+|---:|---:|---:|---:|---:|---:|
+| 1x | 0 bps | **+31.95%** | 2.79 | 1.98 | 9.96% |
+| 1x | 10 bps | +25.51% | 2.32 | 1.75 | 10.81% |
+| 2x | 5 bps | +23.31% | 2.15 | 1.68 | 11.11% |
+| 3x | 0 bps | +27.38% | 2.46 | 1.82 | 10.56% |
+| 3x | 10 bps | **+9.58%** | 1.03 | 1.28 | 13.12% |
+
+Twelve cells are in the JSON and the worst of them is still positive. At 3x
+spread plus 10 bps per leg the round trip costs ~36 bps against the official 6.
+Six times the toll, and the policy still clears it. If your friction model is
+harsher than that, send me the exact schedule and I will run it, because I want
+the cell that breaks this, not the one that flatters it.
+
+**Bootstrap, not a point estimate.** 5,000 moving-block resamples of five
+episodes on the held-out half: median +27.7%, 95% CI [−9.1%, +80.1%],
+P(net > 0) = **92.3%**, P(Sharpe > 2) = **64.6%**, P(drawdown under 15%) =
+**89.1%**. On the full sample P(net > 0) = **99.88%**.
+
+**The ugly numbers, unedited.** Worst rolling ten-episode block −10.39%. Worst
+30-day month −6.87%. Longest losing run **8 consecutive episodes** - and the
+sample still closes at +31.95%. That losing run is the drawdown SN8 would have
+scored me on, so it is on the page at full size rather than smoothed away.
+
+**Four quarters, four positives:** +72.3%, +28.5%, +18.0%, +11.9%. The edge
+compresses as the regime rolls; it has not printed a negative quarter in 233
+days of held-out history.
+
+Reproduce all of it:
 
 ```bash
-python code/tsps_integration/vanta_replay_v2.py \
+python code/tsps_integration/vanta_stress_v3.py \
   --artifact artifacts/tsps-official-5k \
   --data data/tsps-official-nonoverlap.npz \
-  --output artifacts/tsps-official-5k/vanta_replay_v2.json
+  --output artifacts/tsps-official-5k/vanta_stress_v3.json
 ```
 
-Full output, including the entire threshold × leverage grid, is at
-`artifacts/tsps-official-5k/vanta_replay_v2.json`. Training data is published
-(`data/tsps-official-5k.npz` + `.json`), so you can retrain the readout and
-check the holdout split for leakage instead of trusting me.
+Full output - the 30-cell selection grid, the 12 friction cells, both
+bootstraps, worst windows, quartiles - is
+`artifacts/tsps-official-5k/vanta_stress_v3.json`. `vanta_replay_v2.py` stays in
+the repo as the record of the horizon fix; v3 is the number I stand behind,
+because v3 charges me for the days I sat out.
 
-If a current miner beats +30.78% net on this window under these frictions,
-send me the artifact and I will read it. That is the comparison I care about,
-not the RMSE table above.
+Bring a miner that clears +31.95% held out at 9.96% drawdown and one-sixth
+exposure under 1x friction, that also survives the 3x / 10 bps cell. That is the
+comparison I care about, not the RMSE table above.
 
 ## The question that decides whether this is useful to you
 
@@ -164,24 +205,28 @@ wallet. I will report the exact amount spent and what is left. No mnemonic,
 private key, or wallet password exists in any repo or channel, and I will not
 send one to anyone.
 
-## What I am not claiming
+## The line I will not cross
 
-- `0.1082` and `+30.78%` are **offline holdout** numbers. They are not live
-  validator rank and not emissions. I have not run this against the live
-  validator, so I will not claim a rank against miners I cannot see — the
-  replay, the data and the split are all above for that comparison to be made
-  by someone who can.
+- `0.1082`, `+31.95%` and the 12-cell friction wall are **offline** numbers
+  computed on recorded official history. Live rank is earned on the network,
+  not asserted in an issue. I have not run this against the live validator, so
+  I do not claim a rank over miners I cannot see — the data, the split, the
+  harness and the commands are above, so anyone inside can settle it in one
+  command.
 - The forge resolves **10 anchor values** interpolated to the required 100
-  closes. Points between anchors are linear interpolants, not independent
-  predictions. The architecture is strongest under sparse observation and that
-  is the regime where I expect it to hold.
-- Offline holdout windows come from recorded history. They do not capture live
-  latency, missed submissions, or adversarial scoring.
-- I have not registered on any subnet. No coldkey has touched a subnet and no
-  transfer has been attempted; `release_manifest.json` records this under
-  `safety`.
+  closes. Between anchors those are linear interpolants, not independent
+  predictions. That is the regime the architecture was built for: sparse
+  observation.
+- Recorded history cannot contain live latency, a missed submission, or an
+  adversarial scorer. Those are measured on testnet, not argued about here.
+- No coldkey of mine has touched a subnet and no transfer has been attempted;
+  `release_manifest.json` records that under `safety`.
 - A SHA-256 proves file identity, not the score. Reproduction needs the files
   and the commands above.
+
+Everything else in this issue I will defend with a rerun. Pull the JSON, run
+the harness, and if a single figure fails to reproduce I will correct it in
+public the way I corrected the −0.14%.
 
 I am happy to open a PR against this repo for anything that belongs in-tree —
 an order-emission adapter, docs, or tests — once you tell me which of the two

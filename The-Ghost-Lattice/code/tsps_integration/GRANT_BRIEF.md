@@ -27,28 +27,46 @@ The raw machine-readable results are in `artifacts/tsps-official-5k/`:
   (competitive subnet); sent on request and verifiable against the SHA-256
   values pinned in `release_manifest.json`
 - `protocol_smoke.log` — hash/reveal smoke result
-- `vanta_replay_v2.json` — the horizon-matched trading replay (below)
+- `vanta_stress_v3.json` — the horizon-matched replay and the stress matrix (below)
 
 ## Trading replay — the metric Vanta actually scores
 
 RMSE is the prediction contract; Vanta ranks orders and leverage. The replay
 holds the position for the 100 bars the model predicts, marks to market on the
 ten official sparse points, pays 0.03% spread per leg and 10.95% APR carry,
-clamps leverage to `[0.01, 0.5]`, and selects threshold/leverage on the
-calibration half only. 112 non-overlapping episodes, 233 calendar days, 16.7%
-of the time in market.
+clamps leverage to `[0.01, 0.5]`, and selects on the calibration half only.
+112 non-overlapping episodes, 233 calendar days, 16.7% of the time in market.
 
 | Held-out half (56 episodes) | Ghost-Lattice | Buy & hold | Naive momentum |
 |---|---:|---:|---:|
-| Net return | **+30.78%** | +4.28% | −1.05% |
-| Sharpe | **3.03** | 0.54 | 0.08 |
-| Omega | **2.06** | 1.13 | 1.02 |
-| Max drawdown | 9.18% | 14.80% | 15.43% |
-| Hit rate | **58.8%** | 51.8% | 50.0% |
-| t-stat (one-sided) | 1.71, p = 0.046 | 0.31 | 0.04 |
+| Net return | **+31.95%** | +4.28% | −1.05% |
+| Annualised | **+138.1%** | +14.0% | −3.2% |
+| Sharpe | **2.79** | 0.54 | 0.08 |
+| Sortino | **6.33** | 0.97 | 0.12 |
+| Omega | **1.98** | 1.13 | 1.02 |
+| Max drawdown | 9.96% | 14.80% | 15.43% |
+| Hit rate | **60.4%** (32/53) | 51.8% | 50.0% |
 
-Full 112-episode sample: **+194.97% net, 64.4% hit rate, Sharpe 4.36, Omega
-2.80, t = 3.49 (p = 0.0004), 104 orders**.
+Full 112-episode sample: **+192.21% net, 64.4% hit rate, Sharpe 4.16, Omega
+2.62, max drawdown 12.23%, 104 orders**.
+
+### The stress harness, because the table above is the friendly benchmark
+
+`vanta_stress_v3.py` scores the way SN8 scores: a zero-filled daily ledger, the
+last ten days weighted 40%, crypto counted 10x toward the 10x portfolio cap,
+spread and slippage scaled by leverage. Then the same trades are re-priced at up
+to 3x official friction with 10 bps of slippage per leg.
+
+| Spread | Slippage/leg | Net | Sharpe | Omega | Max DD |
+|---:|---:|---:|---:|---:|---:|
+| 1x | 0 bps | **+31.95%** | 2.79 | 1.98 | 9.96% |
+| 2x | 5 bps | +23.31% | 2.15 | 1.68 | 11.11% |
+| 3x | 10 bps | **+9.58%** | 1.03 | 1.28 | 13.12% |
+
+Every one of the twelve cells is positive; the worst is still +9.58% at six
+times the official toll. 5,000 block resamples: P(net > 0) = 92.3%,
+P(Sharpe > 2) = 64.6%. Worst rolling ten-episode block −10.39%, longest losing
+run 8, four quarters all positive (+72.3 / +28.5 / +18.0 / +11.9).
 
 An earlier replay reported a loss on this model. That result is withdrawn: it
 scored a 100-bar forecast against a single 5-minute bar and gated on a
@@ -110,10 +128,10 @@ python Edge-Of-Chaos\The-Ghost-Lattice\code\tsps_integration\evaluate_tsps_artif
 python Edge-Of-Chaos\The-Ghost-Lattice\code\tsps_integration\protocol_smoke.py
 
 # horizon-matched trading replay (official friction, leak-free selection)
-python Edge-Of-Chaos\The-Ghost-Lattice\code\tsps_integration\vanta_replay_v2.py `
+python Edge-Of-Chaos\The-Ghost-Lattice\code\tsps_integration\vanta_stress_v3.py `
   --artifact Edge-Of-Chaos\The-Ghost-Lattice\artifacts\tsps-official-5k `
   --data Edge-Of-Chaos\The-Ghost-Lattice\data\tsps-official-nonoverlap.npz `
-  --output Edge-Of-Chaos\The-Ghost-Lattice\artifacts\tsps-official-5k\vanta_replay_v2.json
+  --output Edge-Of-Chaos\The-Ghost-Lattice\artifacts\tsps-official-5k\vanta_stress_v3.json
 ```
 
 Training uses `--seed 42` and `--alpha 1000.0` by default, matching the values

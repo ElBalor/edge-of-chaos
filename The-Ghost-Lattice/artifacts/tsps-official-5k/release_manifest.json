@@ -22,8 +22,8 @@
     },
     "VANTA_GRANT_ISSUE.md": {
       "path": "code/tsps_integration/VANTA_GRANT_ISSUE.md",
-      "bytes": 4157,
-      "sha256": "27e0b90446c16dd9b4aa498f4acd82e212447fd2b1c9eeafd9e8b162c0701f8a"
+      "bytes": 5376,
+      "sha256": "5f6f9a047c11030d603d895a197df560016b4c4a52eeb7f90e4b62fa77c956da"
     },
     "vanta_config.example.json": {
       "path": "code/tsps_integration/vanta_config.example.json",
@@ -49,47 +49,95 @@
         "vanta_official_audit.json",
         "vanta_adaptive_eval.json"
       ],
-      "why": "earlier replays scored a 100-bar forecast against a single 5-minute bar; this one holds the horizon the model predicts"
+      "why": "earlier replays scored a 100-bar forecast against a single 5-minute bar; this one holds the horizon the model predicts",
+      "superseded_by": "vanta_stress_v3.json"
+    },
+    "vanta_stress_v3.json": {
+      "bytes": 33310,
+      "sha256": "782d869d89663f0ade7c1ffcd7d8e1f4b97824da0ba1b0c2d0a1e71619287ef1",
+      "why": "SN8-shaped scoring (zero-filled daily ledger, 40% weight on the last 10 days, leverage-scaled friction) plus a 12-cell friction matrix, block bootstrap, worst-window and quartile analysis"
     }
   },
   "trading_replay": {
-    "script": "code/tsps_integration/vanta_replay_v2.py",
+    "script": "code/tsps_integration/vanta_stress_v3.py",
+    "supersedes": "vanta_replay_v2.json (same horizon, ranked by the SN8-shaped recency score instead of raw return)",
     "data": "data/tsps-official-nonoverlap.npz",
     "episodes": 112,
     "stride_bars": 600,
     "horizon_bars": 100,
     "calendar_days": 233.33333333333334,
     "exposure_fraction": 0.16666666666666666,
-    "selected_on": "episodes 1-58 only (threshold 0.03, max leverage 0.5)",
+    "selected_on": "episodes 1-56 only (threshold 0.02, max leverage 0.5)",
     "heldout": {
-      "net_return": 0.30783976363580723,
-      "annualized_return": 1.315523516335634,
-      "sharpe": 3.02930080239054,
-      "sortino": 6.874048405250459,
-      "omega": 2.0572861990573235,
-      "max_drawdown": 0.09182610875102923,
-      "hit_rate": 0.5882352941176471,
-      "trades": 51,
-      "t_stat": 1.7126529323380195,
-      "t_pvalue_one_sided": 0.04620468233165126
+      "net_return": 0.3195366300487039,
+      "annualized_return": 1.3809326460593838,
+      "sharpe": 2.79434136780768,
+      "sortino": 6.325566804414859,
+      "omega": 1.983627958873497,
+      "max_drawdown": 0.09962189350528083,
+      "hit_rate": 0.6037735849056604,
+      "trades": 53,
+      "total_fees": 0.017673404672658675
     },
     "full_sample": {
-      "net_return": 1.949683683172105,
-      "annualized_return": 4.430790114413656,
-      "sharpe": 4.359380947185086,
-      "omega": 2.799185140389812,
-      "max_drawdown": 0.11426241423657203,
-      "hit_rate": 0.6442307692307693,
-      "trades": 104,
-      "t_stat": 3.485513604426894,
-      "t_pvalue_one_sided": 0.0003522280800856121
+      "net_return": 1.9220636054900733,
+      "annualized_return": 4.351452691103778,
+      "sharpe": 4.160120646929032,
+      "omega": 2.6202768601206254,
+      "max_drawdown": 0.122331468279456
     },
     "baselines_heldout": {
       "buy_hold_net_return": 0.04278958297799762,
-      "buy_hold_sharpe": 1.3246700281138477,
+      "buy_hold_sharpe": 0.5407942744061957,
       "naive_momentum_net_return": -0.010457840497099524,
-      "naive_momentum_sharpe": 0.190455374932498,
-      "flat_net_return": 0.0
+      "naive_momentum_sharpe": 0.07775308122584638
+    },
+    "sn8_shape_score": {
+      "calendar_days": 118,
+      "days_traded": 53,
+      "recency_window_days": 10,
+      "recency_window_weight": 0.4,
+      "weighted_daily_pnl": 0.005004567835885005,
+      "downside_deviation": 0.011006075612536002,
+      "recency_adjusted_score": 0.454709563341975,
+      "last_10_day_pnl": 0.09778650901121055,
+      "daily_ledger_zero_filled": true
+    },
+    "stress": {
+      "friction_cells": 12,
+      "all_cells_positive": true,
+      "worst_cell": {
+        "spread_multiplier": 3.0,
+        "slippage_bps_per_leg": 10.0,
+        "net_return": 0.09581601337990509,
+        "sharpe": 1.0305757962357278,
+        "max_drawdown": 0.13117198690275916
+      },
+      "bootstrap_heldout": {
+        "draws": 5000,
+        "p_net_positive": 0.9226,
+        "net_return_ci95": [
+          -0.09112294791493189,
+          0.8006895821651333
+        ],
+        "p_sharpe_above_2": 0.646,
+        "p_drawdown_under_15pct": 0.8908
+      },
+      "bootstrap_full_p_net_positive": 0.9988,
+      "worst_windows": {
+        "worst_rolling_episodes": 10,
+        "worst_rolling_return": -0.103869070856492,
+        "worst_rolling_start_episode": 31,
+        "worst_month_episodes": 14,
+        "worst_month_return": -0.0687336992751123,
+        "longest_losing_run": 8
+      },
+      "quartile_returns_full": [
+        0.7231206868150963,
+        0.2851461458781692,
+        0.1796638043535057,
+        0.11857007494762661
+      ]
     }
   },
   "score": {
