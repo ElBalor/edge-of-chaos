@@ -1,0 +1,469 @@
+# Ghost-Lattice QNN — FINAL upgrade (Phantom)
+
+The Ghost-Lattice's final form: two upgrades land together in this package,
+both feeding the same ridge readout — no architecture changes to the GAs or
+the readout protocol.
+
+## Upgrade 1 — Complex Projective Space CP^28
+
+Replaces the real-valued tanh reservoir with a complex unitary-dissipative
+reservoir whose state lives on CP^28. The geometric invariance does the work
+that `--era-norm + alpha=100` patches used to do by hand.
+
+- `cayley_unitary(H)` — (I - iH/2)(I + iH/2)^-1, unitary, no matrix
+  exponential (O(N^3), N=29).
+- `complex_reservoir_step` — state[t] = sqrt(1-gamma) U state[t-1] + u_c,
+  with gamma=0.01 giving fading memory.
+- `project_cp28` — unit norm + global-phase fixing. Amplitude blow-ups and
+  regime-scale drift die geometrically.
+- `gauge_invariant_quadratic_obs` — 29 populations + 812 coherences = 841
+  features per temporal tap. Captures phase interference the real tanh
+  flattens.
+- `complex_taps` / `complex_features` — T-step recurrence, multi-tap
+  readout at the same lag positions as the real reservoir. `project_every_step`
+  turns the per-step CP^28 projection on or off.
+- 3 parallel blocks (`SPATIAL_R=3`) with independent seeds.
+
+## Upgrade 2 — Multi-scale memory (fast intra-week + slow inter-week)
+
+- Fast scale: the multi-tap CP^28 forge, per ticker per week.
+- Slow scale: per-ticker carried state with a multi-tau bank
+  (tau = 2, 8, 26 weeks). Decay is `alpha^delta` with `alpha = exp(-1/tau)`,
+  a gap longer than 4 weeks resets the state, and per-era cross-sectional
+  z-scoring keeps listing age from leaking into ranks.
+- `build_cross_scale_panel` — one call from raw per-era windows to the
+  cross-scale readout matrix `[fast_taps, slow_state]`.
+
+## Readout numerical fixes
+
+1. `ChunkedRidge` — float32 dual solve in feature tiles (40 -> 250-500
+   rows/era) kills the Gram OOM.
+2. `canonical_table` — one (era, ticker, seed) table before any metric.
+3. `era_diagnostics` — per-era Spearman + all-era vs last-26-era split.
+4. `bmc_nbmc` / `fnc` / `neutral_churn` — local payout-mechanics metrics.
+
+## Usage
+
+```python
+from ghost_lattice import build_cross_scale_panel, ChunkedRidge
+
+panel = build_cross_scale_panel(windows_by_era, ids_by_era)
+model = ChunkedRidge(alpha=100.0).fit(panel[train_era], y[train_era])
+pred  = model.predict(panel[valid_era])
+```
+
+Evaluator flags: `--quick` smoke test, `--no-old` skip the tanh baseline,
+`--no-project` projection OFF only, `--slow` add the tau-bank, `--seeds N`
+rank-average N reservoir seeds, `--project` use projection ON for that path,
+`--test-cap N` names per holdout era (default 40; 320 is the oven size and
+costs almost nothing because test rows never enter the Gram).
+
+## Benchmark 1 — continuous systems (5 taps, ridge)
+
+800 train / 200 test, chronological split.
+
+| Dataset | Pipeline | RMSE | Feats | Ratio vs Old |
+|---|---|---|---|---|
+| Mackey-Glass (1-D) | Old (tanh + Volterra) | 0.030102 | 33,060 | — |
+| Mackey-Glass (1-D) | **Phantom (complex multi-tap)** | 0.007249 | 12,615 | **0.241x** (4.15x better, 62% fewer) |
+| Mackey-Glass (1-D) | ESN (500 units) | 0.209063 | 500 | 6.945x worse |
+| Lorenz (3-D) | Old (tanh + Volterra) | 0.002279 | 33,060 | — |
+| Lorenz (3-D) | Phantom (complex multi-tap) | 0.051111 | 12,615 | 22.43x worse |
+| Lorenz (3-D) | ESN (500 units) | 0.013441 | 500 | 5.898x worse |
+
+### The projection is the swing factor
+On 1-D Mackey-Glass the per-step CP^28 projection is essential
+(0.007249 projected vs 0.086898 unprojected). On 3-D Lorenz it is harmful
+(0.051111 projected vs 0.009290 unprojected, 8.3x better unprojected). The
+same projection that gives gauge invariance to amplitude and regime-scale
+drift discards amplitude information that 3-D attractor dynamics need.
+
+## Benchmark 2 — Numerai v6.0 (real tournament data)
+
+60 holdout eras (2024-2026), 2,400 test rows (40 per era) from a 320-ticker oven,
+readout fitted on 2,400 rows with eras <= 2022-12-31. Alpha chosen by exact
+leave-one-out on the readout rows. Run: `python run_phantom_numerai_eval.py`.
+
+| Model | era mean | Sharpe | FNC | CWMM* |
+|---|---|---|---|---|
+| Phantom CP^28, projection ON | +0.0100 | +0.06 | **+0.2050** | +0.5912 |
+| **Phantom CP^28, projection OFF** | **+0.0269** | **+0.19** | +0.0831 | +0.4277 |
+| Old Ghost-Lattice (tanh forge) | -0.0298 | -0.18 | -0.0110 | +0.5055 |
+
+- Projection OFF beats ON by +0.0170 era-mean (SE 0.0285) and more than
+  triples the Sharpe, so projection OFF is the Numerai default. Projection ON
+  keeps the better feature-neutralized correlation (FNC +0.205 vs +0.083).
+- \*CWMM is measured against a ridge meta-model proxy: Numerai's proprietary
+  meta model is not in the snapshot. FNC neutralises both predictions and
+  targets against the 100 raw feature exposures per era.
+- Phantom ON is +0.0398 era-mean over the old network; Phantom OFF is +0.0567.
+- Prediction Spearman between projection ON and OFF is only 0.46, so the two
+  settings are genuinely different models, not a rescaling.
+
+### Resolution matters: 40 vs 320 names per era
+
+40 names per era gives a per-era Spearman noise floor of `1/sqrt(39) = 0.160`,
+and the measured per-era SD is 0.142 — i.e. the 40-name table above is mostly
+sampling noise. Test rows are not part of the ridge Gram, so the cap can be
+raised almost for free: `--test-cap 320` scores 19,200 test rows over the same
+60 eras, with a noise floor of 0.056.
+
+| Run (`--test-cap 320`, 60 eras, 19,200 rows) | era mean | era SD | Sharpe | FNC | CWMM* |
+|---|---|---|---|---|---|
+| **Phantom CP^28 fast-only, projection OFF** | **+0.0104** | 0.0532 | **+0.20** | -0.0169 | +0.4110 |
+| Phantom CP^28 + tau-bank (1 seed) | +0.0019 | 0.0461 | +0.03 | -0.0050 | +0.5969 |
+
+- At honest resolution the fast-only model keeps Sharpe ~0.20 but its era mean
+  drops to +0.0104, so the +0.0269 above was partly sampling luck. The era SD
+  (0.053) is almost exactly the 0.056 noise floor: what remains is close to the
+  irreducible sampling noise of a 320-name cross-section, not era-to-era
+  instability the model could smooth away.
+- **The tau-bank does not pay.** Same test rows, same readout: adding tau =
+  2/8/26 costs -0.0085 era mean and drops Sharpe from 0.20 to 0.03, while
+  raising CWMM* from 0.41 to 0.60 (more correlated with the meta proxy, not
+  less). The slow block carries old cross-sections into the readout at 3x the
+  feature budget and the ridge spends it on stale state.
+- **Seed ensembling does not raise Sharpe either.** 3 seeds at 40 names/era:
+  era mean +0.0323, Sharpe +0.19, FNC +0.0749 — statistically the same as the
+  single-seed model (paired diff +0.0054, SE 0.0194, t = 0.28).
+- Getting Sharpe past 0.4 from here needs roughly twice the per-era signal
+  (+0.021 at SD 0.053); no combination of projection, tau-bank and seeds in
+  this sweep produced that.
+
+### Config sweep and the null control (1,000 tickers, 600 names/era)
+
+`--tickers 1000 --test-cap 600`, 60 eras, 36,000 test rows:
+
+| Config | era mean | era SD | naive t | Sharpe | FNC | CWMM* |
+|---|---|---|---|---|---|---|
+| projection ON, raw target | **+0.0205** | 0.0451 | +3.51 | **+0.45** | -0.0145 | +0.6916 |
+| projection OFF, raw target | +0.0095 | 0.0524 | +1.40 | +0.18 | -0.0123 | +0.5311 |
+| projection OFF, neutral target | +0.0095 | 0.0417 | +1.73 | +0.22 | -0.0042 | -0.0113 |
+| projection ON, neutral target | -0.0189 | 0.0380 | -3.82 | -0.49 | -0.0212 | -0.0714 |
+
+`--shuffle-target` permutes the readout targets within era, so the pipeline
+fits pure noise. Five shuffle seeds: `+0.0205, +0.0241, +0.0168, -0.0071,
+-0.0227` -> **mean +0.0063, SD 0.0203**.
+
+- The null band is **twice the best model mean**. Even the projection-ON run
+  (naive t = +3.51) sits inside it, unchanged in magnitude from a null draw.
+- Why the naive t is wrong: the same 600 tickers appear in every era, so a
+  single ticker->score map produces *correlated* per-era correlations. The
+  within-run SE (0.0058) assumes independent eras and understates the real
+  run-to-run spread (0.0203) by ~3.5x. Effective sample size is closer to the
+  ticker count than the era count.
+- **Verdict: no configuration in this sweep beats the null.** The earlier
+  "beats old Ghost-Lattice" claim survives only as "is not pathological" --
+  the old network's -0.0298 is about -1.8 null-SD, i.e. reliably bad, while
+  Phantom is indistinguishable from noise.
+- A trustworthy claim needs |era mean| > ~0.04 here, which needs more
+  independent eras (the 2023-2024 slice is still unused) and far more tickers
+  per era, not more hyperparameters.
+
+### The reservoir is subtracting value (`--gbdt`)
+
+Same readout rows, same 36,000 test rows, no reservoir:
+
+| Model | era mean | Sharpe | FNC |
+|---|---|---|---|
+| ridge on 100 raw features | **+0.0360** | **+0.83** | +0.0089 |
+| XGBoost on 100 raw features | +0.0323 | +0.66 | +0.0136 |
+| Phantom CP^28, projection ON | +0.0205 | +0.45 | -0.0145 |
+| Phantom CP^28, projection OFF | +0.0095 | +0.18 | -0.0123 |
+
+Paired per-era comparison against the linear baseline: **+0.0265 (SE 0.0056,
+t = 4.70, 43/60 eras)** for projection OFF, +0.0156 (t = 2.95, 39/60) for ON.
+A 20-line ridge on raw features beats the CP^28 readout on this benchmark.
+The reservoir pays on a long 1-D trajectory (4.15x on Mackey-Glass) but the
+Numerai signal is cross-sectional, not dynamical, so the 10,092 fixed random
+features dilute information the raw features already carry.
+
+## Benchmark 3 — Hugging Face dataset
+
+`ARotting/evolino-pocket-mackey-glass` (`mackey_glass_test.csv`, 800
+normalised steps, downloaded through `huggingface_hub` and cached). Windows
+of 8 steps, 70/30 chronological split, ridge readout with train-only linear
+recalibration. Run: `python bench_hf.py --horizons 1 4 8`.
+
+| Horizon | Model | RMSE | Rank corr |
+|---|---|---|---|
+| 1 | ridge on raw features | **0.0049** | 1.000 |
+| 1 | old Ghost-Lattice | 0.0055 | 1.000 |
+| 1 | Phantom projection OFF | 0.0150 | 0.999 |
+| 1 | Phantom projection ON | 0.0662 | 0.996 |
+| 4 | old Ghost-Lattice | **0.0791** | 0.987 |
+| 4 | ridge on raw features | 0.0860 | 0.986 |
+| 4 | Phantom projection OFF | 0.1343 | 0.976 |
+| 4 | Phantom projection ON | 0.2394 | 0.961 |
+| 8 | old Ghost-Lattice | **0.2265** | 0.935 |
+| 8 | Phantom projection OFF | 0.3130 | 0.899 |
+| 8 | ridge on raw features | 0.3584 | 0.882 |
+| 8 | Phantom projection ON | 0.3590 | 0.919 |
+
+On this 1-D window task the old tanh forge wins on RMSE at every horizon while
+Phantom keeps comparable rank correlation. Phantom's advantage on Mackey-Glass
+in Benchmark 1 came from 800 training windows on a long series; with 554
+windows of only 8 steps the complex reservoir has less recurrent context to
+exploit. Do not claim Phantom dominance on short-window 1-D regression.
+
+## Cross-feature models (gradient-free)
+
+Two hand-built interaction models, no gradients and no trees, evaluated with the
+exact same rows as the ridge baseline below (1,000 tickers, 2,400 readout rows,
+60 test eras, 600 rows/era, 36,000 test rows).
+
+- `CrossLattice` -- era ranks -> per-group mean/std/tail -> pairwise group
+  crosses -> ternary random projection -> quadratic tensor sketch -> row x era
+  regime terms -> fixed tanh ELM -> closed-form ridge.
+- `RankQuad` -- era ranks + the top-L PCA scores of those ranks + every pairwise
+  product of those L scores -> closed-form ridge.
+
+### Result: broad cross maps lose
+
+Across 10 `CrossLattice` configurations (`sweep_cross_lattice.py`,
+`numerai_v6_cross_lattice_sweep.json`) every variant loses to the plain linear
+ridge: best case +0.0167 era-mean for k=128 against +0.0360 for raw ridge, and
+paired per-era t between -6.0 and -8.6. A single full-resolution run
+(`numerai_v6_cross_lattice_full.json`) gives -0.0140 / Sharpe -0.31. Random
+cross-feature expansions on 2,400 rows cannot be regularised into signal.
+
+### Result: the low-rank quadratic is real but not better than linear
+
+`probe_rank_quad.py`, global-permutation and sign-flip nulls, 6 seeds each
+(`numerai_v6_rankquad_probe_2400r.json`). Raw ridge on the same rows: +0.0360 /
+Sharpe 0.83.
+
+| L | dim | era-mean | Sharpe | global null | z vs null |
+|---|---|---|---|---|---|
+| 0 | 100 | +0.0307 | 0.62 | +0.0064 +- 0.0138 | 1.8 |
+| 8 | 144 | +0.0308 | 0.64 | +0.0000 +- 0.0155 | 2.0 |
+| **16** | 252 | **+0.0420** | **1.00** | -0.0013 +- 0.0151 | **2.9** |
+| 24 | 424 | +0.0355 | 0.95 | +0.0002 +- 0.0172 | 2.1 |
+| 32 | 660 | +0.0280 | 0.55 | +0.0005 +- 0.0164 | 1.7 |
+
+So the quadratic terms carry genuine signal (L=16 is ~2.9 SD above a strict
+null, with an interior peak -- L=32 decays), but the gain over plain linear
+ridge is +0.0060 at paired t = +1.22 over 60 eras (35/60 positive): **not
+significant**. An earlier "+0.03 null" was an artefact of 8 readout rows per
+era; at 20/era under a within-era shuffle it drops to +0.015, and a global
+permutation to ~0.0.
+
+### Result: the alpha grid edge was not the constraint
+
+`probe_rankquad_alpha.py` (`numerai_v6_rankquad_alpha_2400r.json`). The
+leave-one-out choice sat on the top of the old grid (1e4), so the grid was
+extended to 1e7. The held-out curve is flat, not rising: 1e4 -> +0.0420,
+1e5 -> +0.0420, 1e6 -> +0.0418, 1e7 -> +0.0418. A per-block (anisotropic)
+penalty therefore has nothing to recover here, and L is a broad plateau
+rather than a tuned optimum: L=12 +0.0414, L=16 +0.0420, L=20 +0.0414.
+
+Files: `cross_lattice.py`, `run_cross_lattice_eval.py`,
+`sweep_cross_lattice.py`, `probe_rank_quad.py`, `probe_rankquad_alpha.py`.
+
+## Live submission
+
+Three scripts, in order. `fetch_numerai_data.py --live` refreshes `live.parquet`
+from the Numerai dataset API (downloads need no credentials), archiving the
+previous snapshot as `live_<era>.parquet` rather than overwriting it.
+`write_live_submission.py --round N` fits the ridge readout on 2,400 rows spread
+over 120 eras, predicts the live universe, rank-scales into (0, 1], writes
+`submissions/live_round<N>.csv`, then re-reads that file and checks row count,
+ticker uniqueness, finiteness, ties and agreement with `live_example_preds.csv`
+before reporting success. `--upload` submits it and needs `NUMERAI_PUBLIC_ID`
+and `NUMERAI_SECRET_KEY` in `NMR-API-KEY.env`. `check_round_result.py --round N`
+reports the score once Numerai has produced one, exiting 2 while the round is
+still pending so a scheduled check cannot read "not scored" as "scored badly".
+
+The writer refuses a live snapshot older than 7 days. That gate exists because
+the previous path had no such check and shipped a file for a round that had
+already closed.
+
+| round | file | tickers | Spearman vs example |
+|---|---|---|---|
+| 1409 | `phantom_round1409.csv` | 7,055 | +0.0563 (4.4 sd above chance) |
+| 1412 | `live_round1412.csv` | 7,022 | +0.0252 |
+
+Round 1412 was submitted as `c2e3b542-983a-4258-9b50-ab4cf471bd2e`. Its
+canonical score averages 2026-12-09 to 2027-03-02, so the round's definitive
+number lands in March; the first interim CORR appears a few days after close.
+
+`live_submit.py` is kept untouched as the record of the old path. It writes the
+header `ticker,prediction` with integer row indices as the ticker and reads a
+snapshot ending 2026-01-09, so its output is not submittable. Do not use it.
+
+## Rank-gaussianization: the free FNC lever
+
+Measured on the agreed `--test-cap 320` / 320-ticker baseline, per-era
+`r -> Phi^-1(rank/(n+1))` applied to the combined ensemble:
+
+| model | era-mean | Sharpe | FNC |
+|---|---|---|---|
+| ridge + RankQuad L=16 | +0.0409 | +0.72 | +0.0034 |
+| ridge + RankQuad L=16 + rank-gauss | +0.0409 | +0.72 | **+0.0198** |
+| all 4 (ridge/xgb/phantom/rq) | +0.0279 | +0.56 | +0.0134 |
+| all 4 + rank-gauss | +0.0279 | +0.56 | **+0.0275** |
+
+Era-mean and Sharpe are unchanged **by construction** (the transform is monotone
+inside each era, so Spearman and the era correlation vector are identical).
+Only the Pearson-based FNC moves: +0.0034 -> +0.0198, a 5.8x gain for zero cost.
+This is the one mechanism from the Elbalor list that pays for itself.
+
+## Partial era-wise neutralization: a dial, not alpha
+
+| beta | era-mean | Sharpe | FNC |
+|---|---|---|---|
+| 0.00 | +0.0414 | +0.57 | -0.0097 |
+| 0.25 | +0.0346 | +0.37 | -0.0001 |
+| 0.50 | +0.0245 | +0.29 | +0.0077 |
+| 0.75 | +0.0198 | +0.25 | +0.0098 |
+| 1.00 | +0.0165 | +0.21 | +0.0133 |
+
+Strictly monotone trade. There is no beta in (0.25, 0.75) that raises FNC without
+paying era-mean and Sharpe, so neutralization is an exposure dial, not a source
+of alpha. Full neutralization (beta=1.0) buys +0.0110 FNC for -0.0249 era-mean
+and -0.36 Sharpe.
+
+## Unified Ghost-Lattice with the exact permutation gate
+
+`ghost_lattice/unified_lattice.py` implements the multi-scale fading-memory
+state plus a **max-statistic permutation gate**: for every node the best of all
+candidate splits is compared to the (1-alpha) quantile of `max_k T(s_k)` under
+within-era target permutation. That is exact family-wise error control at
+`alpha`, finite sample, with no Gaussian, asymptotic or cross-era assumption.
+
+| alpha_gate | splits admitted | lattice alone (era-mean / Sharpe / FNC) |
+|---|---|---|
+| 0.05 | 0 | constant (adds nothing, gamma=0) |
+| 0.50 | 50 | **-0.0178 / -0.30 / -0.0050** |
+
+The gate at 5% refuses every split; at 50% it admits 50 and those splits *lose*
+out of sample. Both outcomes are the gate working correctly: the exact
+certificate buys "cannot overfit" by forbidding "must find structure". On this
+data the honest number of certified splits is zero.
+
+### Wider era panels: widening does not certify
+
+`probe_lattice_gate.py --eras N --per-era M --tickers T`, best candidate vs the
+5% max-statistic threshold:
+
+| tickers | eras | rows/era | rows | best T | tau @5% | T/tau | winner |
+|---|---|---|---|---|---|---|---|
+| 320 | 30 | 80 | 2,400 | 6.70 | 7.46 | 0.90 | feature 55 |
+| 320 | 60 | 80 | 4,800 | 8.33 | 9.01 | 0.92 | feature 201 |
+| 320 | 120 | 80 | 9,600 | 10.45 | 10.87 | 0.96 | feature 282 |
+| 320 | 120 | 40 | 4,800 | 10.87 | 10.97 | 0.99 | feature 83 |
+| 320 | 240 | 40 | 9,600 | 12.87 | 14.30 | 0.90 | feature 123 |
+| 1000 | 60 | 200 | 12,000 | 7.75 | 8.67 | 0.89 | feature 119 |
+| 1000 | 120 | 200 | 24,000 | 10.34 | 10.69 | 0.97 | feature 121 |
+
+Ten-fold more rows (2,400 -> 24,000) and four-fold more eras does **not** close
+the gap: `T/tau` moves 0.90 -> 0.97 and never crosses 1. Decisively, the winning
+feature is **different in every panel** (55, 201, 282, 83, 123, 264, 119, 121).
+A genuine split would recur across panels; this one does not. There is no stable
+structure for the gate to certify at 5%, which is why it admits nothing.
+
+### Does a smaller candidate pool or depth-2 help? No.
+
+`n_candidates` had been silently ignored by `_candidates` (it always sampled
+`subsample_features x dim` features, i.e. ~300 masks). It now bounds the mask
+count, which matters because the gate's threshold is a **max** over the family:
+halving the pool must lower `tau`. It does. So does the best `T`, by the same
+amount, because the winner is drawn from the same noise field. 30 eras x 80 rows:
+
+| masks K | best T | tau @5% | T/tau | tau @20% | tau @50% |
+|---|---|---|---|---|---|
+| 2 | 5.25 | 5.73 | 0.92 | 5.12 | 4.69 |
+| 4 | 5.05 | 5.78 | 0.87 | 5.35 | 4.93 |
+| 8 | 5.80 | 5.94 | 0.98 | 5.69 | 5.29 |
+| 16 | 5.85 | 6.42 | 0.91 | 5.92 | 5.43 |
+| 32 | 5.57 | 6.84 | 0.81 | 6.19 | 5.81 |
+| 64 | 6.59 | 6.99 | 0.94 | 6.46 | 6.02 |
+| 128 | 6.75 | 7.40 | 0.91 | 6.82 | 6.38 |
+
+`tau` falls 7.40 -> 5.73 across two orders of magnitude of K, and `T/tau` stays
+flat at 0.87-0.98: never crossing 1 anywhere. **Depth 2 and depth 3 are
+bit-identical at every K** — depth only shapes the tree *after* a split is
+admitted, so it cannot change the gate's verdict. Wider panels with the same
+shrunk pools (120 and 240 eras, 40 rows/era) behave the same way: K=2 gives
+7.81/9.55, K=8 8.43/10.12, K=32 10.05/10.42 at 120 eras; 11.19/12.93,
+12.81/13.09, 12.42/13.61 at 240 eras. Best ratio in the whole sweep is 0.98.
+
+This is what a correctly calibrated test must look like on noise: removing
+candidates cannot create power, only abstain more cheaply. The 5% certificate
+requires `T/tau > 1`, and nothing in this data reaches it.
+
+### Interaction-aware state: real lift, no certificate
+
+`build_multiscale_state(..., interactions=...)` adds pairwise products of the
+decay channels — terms no linear readout on the base state can express:
+
+- `"none"` — 300 base observables (3 scales x |h| and phase).
+- `"cross"` — 750: adds, for each of the 3 scale pairs (a,b), a<b and each of
+the 50 dims, `|h_a||h_b|`, `|h_a|.ph_b`, `ph_a.|h_b|`.
+- `"full"` — 900: adds the within-scale `|h_a|.ph_a` coupling too.
+
+At fixed family size the best candidate's `T` rises sharply. 30 eras x 80 rows:
+
+| state | dim | K=8 | K=32 | K=128 |
+|---|---|---|---|---|
+| none | 300 | 5.80 | 5.57 | 6.75 |
+| cross | 750 | **6.31** | **6.70** | 5.98 |
+| full | 900 | 5.57 | 5.92 | 6.30 |
+
+At K=8 and K=32 the cross state produced the first nominal 5% passes seen in
+this investigation. Both dissolved under scrutiny:
+
+1. **499-permutation, 5-seed threshold check.** `T` is fixed by the data, so only
+   `tau` moves. K=8: `tau` 6.13/6.31/6.28/6.28/6.17 — passes on 4 of 5 seeds, a
+   tie on the fifth (`T/tau` = 0.99-1.03, literal knife-edge). K=32: `tau`
+   6.71/6.82/6.72/6.72/6.80, **fails on all five seeds**; its single pass under
+   the earlier 99-permutation run was quantile-estimation noise.
+2. **The winner was not stable.** K=32's winner (feature 55) is a base feature;
+   only feature 635, a cross-scale product, recurred across panels. So it was
+   tested as a **pre-specified single split** (`--feature 635`, a 2-candidate
+   family with a far lower bar):
+
+| panel | T (median / tail) | tau @5% | verdict |
+|---|---|---|---|
+| 320t, 30 eras x 40 | 4.04 / 3.74 | 5.68 | no |
+| 320t, 120 eras x 40 | 9.05 / 7.71 | 9.57 | no |
+| 320t, 240 eras x 40 | 11.60 / 11.36 | 12.58 | no |
+| 1000t, 120 eras x 200 | 7.92 / 7.05 | 9.42 | no |
+
+A pre-specified split gets the cheapest possible threshold and it still fails
+everywhere. Two nominal passes out of 18 configurations is also what the global
+null predicts (E[false passes] = 0.9 at alpha = 0.05).
+
+**Conclusion:** cross-scale products are the most promising state augmentation
+tried so far — they raise the strongest candidate's `T` ~9-20% at fixed family
+size, the only lever found that does — but they do not reach the 5% bar on any
+panel. `"full"` is worse than `"cross"`: the extra within-scale coupling dilutes
+the family rather than helping it.
+
+## Layout
+
+- `ghost_lattice/core.py` — full implementation (complex + multi-scale + fixes).
+- `ghost_lattice/__init__.py` — public API.
+- `bench_full.py` / `bench_full_results.json` — continuous-systems benchmark.
+- `bench_hf.py` / `bench_hf_results.json` — Hugging Face dataset benchmark.
+- `run_phantom_numerai_eval.py` / `numerai_v6_phantom_eval.json` — Numerai
+  60-era eval, projection ON vs OFF, CWMM*/FNC.
+- `fetch_numerai_data.py` — refresh `live.parquet` and validation vintages from
+  the Numerai API (unauthenticated; archives the previous snapshot).
+- `write_live_submission.py` — write and validate `numerai_ticker,signal`;
+  `--upload` submits it.
+- `check_round_result.py` — report a round's score once Numerai scores it.
+- `live_submit.py` — untouched legacy export; its output is not submittable.
+- `wire_and_fit.py` — end-to-end cross-scale panel check.
+- `ghost_lattice/unified_lattice.py` — unified Ghost-Lattice + exact
+  max-statistic permutation gate.
+- `neutralize_and_gaussianize.py` — beta-grid neutralization + rank-gauss probe.
+- `probe_lattice_gate.py` — candidate T vs gate threshold diagnostic.
+- `test_unified_lattice.py` — lattice vs core baseline at `--test-cap 320`.
+
+## Branch status
+
+- `code/` (main branch) is untouched and remains functional.
+- `Phantom/` is the home of the final new Ghost-Lattice: state builder, exact
+  permutation gate, submission pipeline and the round-1412 export. Round 1412
+  is submitted; it is not scored until after the 2026-12-04 close.
