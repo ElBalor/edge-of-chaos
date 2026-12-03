@@ -1,0 +1,23 @@
+{
+  "round": "1407",
+  "alpha": 100.0,
+  "alpha_mode": "fixed",
+  "window_eras": 60,
+  "rows_fit": 2400,
+  "eras_fit": [
+    "2025-07-04",
+    "2026-08-21"
+  ],
+  "era_norm": true,
+  "state": "live_state_recent",
+  "written_utc": "2026-11-27T07:31:39Z",
+  "checks": {
+    "rows": 7055,
+    "unique_tickers": 7055,
+    "no_nan": true,
+    "signal_min": 0.00014174,
+    "signal_max": 1.0,
+    "in_unit_interval": true
+  },
+  "window_tail_era_mean": null
+}

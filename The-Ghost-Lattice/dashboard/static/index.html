@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GHOST-LATTICE // NUMERAI TELEMETRY</title>
+<style>
+  :root {
+    --bg: #04060b;
+    --panel: rgba(8, 14, 22, 0.88);
+    --line: rgba(0, 255, 200, 0.18);
+    --line-soft: rgba(120, 160, 200, 0.12);
+    --accent: #00ffc8;
+    --accent-dim: rgba(0, 255, 200, 0.55);
+    --violet: #8a7bff;
+    --amber: #ffc857;
+    --bad: #ff5a6e;
+    --text: #dceefb;
+    --muted: #6f8ba8;
+    --mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    background:
+      radial-gradient(1100px 620px at 12% -12%, rgba(0, 255, 200, 0.07), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 123, 255, 0.09), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.55;
+    overflow-x: hidden;
+  }
+  /* grid + scanlines */
+  body::before {
+    content: "";
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(rgba(0, 255, 200, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 255, 200, 0.035) 1px, transparent 1px);
+    background-size: 46px 46px;
+    mask-image: radial-gradient(circle at 50% 20%, #000 30%, transparent 92%);
+  }
+  body::after {
+    content: "";
+    position: fixed; inset: 0; pointer-events: none; z-index: 1;
+    background: repeating-linear-gradient(
+      to bottom, rgba(255, 255, 255, 0.018) 0px, rgba(255, 255, 255, 0.018) 1px,
+      transparent 1px, transparent 3px);
+    opacity: 0.5;
+  }
+  .shell { position: relative; z-index: 2; max-width: 1420px; margin: 0 auto; padding: 20px 22px 54px; }
+
+  /* ---------- header ---------- */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 18px; flex-wrap: wrap; padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .sigil {
+    width: 40px; height: 40px; position: relative; flex: none;
+    border: 1px solid var(--accent-dim);
+    transform: rotate(45deg);
+  }
+  .sigil::before, .sigil::after {
+    content: ""; position: absolute; inset: 7px; border: 1px solid rgba(138, 123, 255, 0.55);
+  }
+  .sigil::after { inset: 15px; background: var(--accent); box-shadow: 0 0 14px var(--accent); border: 0; }
+  h1 {
+    font-size: 17px; font-weight: 500; letter-spacing: 3.4px; color: var(--text);
+  }
+  h1 b { color: var(--accent); font-weight: 500; }
+  .tagline { font-size: 10px; letter-spacing: 2.2px; color: var(--muted); margin-top: 3px; }
+  .head-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 12px; border: 1px solid var(--line);
+    background: rgba(6, 12, 20, 0.85); font-size: 10px; letter-spacing: 1.5px;
+    color: var(--muted); text-transform: uppercase;
+  }
+  .chip strong { color: var(--text); font-weight: 500; letter-spacing: 1.2px; }
+  .led { width: 7px; height: 7px; border-radius: 50%; background: #444d5a; flex: none; }
+  .led.on { background: var(--accent); box-shadow: 0 0 10px var(--accent); animation: pulse 2.4s infinite; }
+  .led.warn { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+  .led.off { background: var(--bad); box-shadow: 0 0 10px var(--bad); }
+  @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: 0.35 } }
+
+  /* ---------- layout ---------- */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 16px 0; }
+  .kpi {
+    position: relative; padding: 12px 14px 13px;
+    border: 1px solid var(--line-soft);
+    background: linear-gradient(160deg, rgba(12, 20, 30, 0.94), rgba(6, 11, 18, 0.94));
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  }
+  .kpi .k { font-size: 9px; letter-spacing: 1.8px; color: var(--muted); text-transform: uppercase; }
+  .kpi .v { font-size: 25px; letter-spacing: 0.5px; margin-top: 4px; color: var(--text); }
+  .kpi .s { font-size: 9.5px; letter-spacing: 1px; color: var(--muted); margin-top: 2px; }
+  .kpi.pos .v { color: var(--accent); text-shadow: 0 0 18px rgba(0, 255, 200, 0.35); }
+  .kpi.neg .v { color: var(--bad); text-shadow: 0 0 18px rgba(255, 90, 110, 0.3); }
+  .kpi.vio .v { color: var(--violet); }
+
+  .grid { display: grid; grid-template-columns: 1.62fr 1fr; gap: 12px; }
+  @media (max-width: 1040px) { .grid { grid-template-columns: 1fr; } }
+
+  .panel {
+    position: relative; border: 1px solid var(--line-soft);
+    background: var(--panel); padding: 13px 15px 15px;
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+  }
+  .panel::before {
+    content: ""; position: absolute; top: 0; left: 0; width: 64px; height: 1px; background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+  }
+  .panel h2 {
+    font-size: 10px; font-weight: 500; letter-spacing: 2.2px; color: var(--muted);
+    text-transform: uppercase; display: flex; justify-content: space-between;
+    align-items: center; gap: 10px; margin-bottom: 10px;
+  }
+  .panel h2 span { color: rgba(0, 255, 200, 0.45); letter-spacing: 1.4px; font-size: 9px; }
+
+  canvas { width: 100%; display: block; }
+  .chart-wrap { position: relative; }
+  .legend { display: flex; gap: 16px; font-size: 9.5px; letter-spacing: 1.2px; color: var(--muted); margin-top: 8px; }
+  .legend i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 6px; }
+
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; font-size: 11px; }
+  .kv .k { color: var(--muted); letter-spacing: 1.1px; font-size: 9.5px; text-transform: uppercase; }
+  .kv .v { color: var(--text); text-align: right; word-break: break-word; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  th {
+    text-align: right; font-weight: 500; font-size: 9px; letter-spacing: 1.6px;
+    color: var(--muted); text-transform: uppercase; padding: 6px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  th:first-child, td:first-child { text-align: left; }
+  td { padding: 6px 8px; border-bottom: 1px solid rgba(120, 160, 200, 0.07); text-align: right; }
+  tbody tr:hover { background: rgba(0, 255, 200, 0.04); }
+  tr.ours { background: rgba(0, 255, 200, 0.08); box-shadow: inset 2px 0 0 var(--accent); }
+  .rank { color: var(--violet); }
+  .pos { color: var(--accent); }
+  .neg { color: var(--bad); }
+  .dim { color: var(--muted); }
+
+  .scroll { max-height: 420px; overflow-y: auto; }
+  .scroll::-webkit-scrollbar { width: 6px; }
+  .scroll::-webkit-scrollbar-thumb { background: rgba(0, 255, 200, 0.25); }
+
+  .blocks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .block {
+    border: 1px solid var(--line-soft); padding: 9px 10px;
+    background: rgba(9, 15, 24, 0.8);
+  }
+  .block .b-k { font-size: 9px; color: var(--muted); letter-spacing: 1px; }
+  .block .b-v { font-size: 18px; margin-top: 2px; }
+  .block .b-s { font-size: 9px; color: var(--muted); }
+
+  .empty { color: var(--muted); font-size: 10.5px; letter-spacing: 1px; padding: 10px 0; }
+  .err { color: var(--bad); }
+
+  footer {
+    margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line-soft);
+    display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    font-size: 9.5px; letter-spacing: 1.4px; color: var(--muted);
+  }
+  .ticker {
+    margin-top: 14px; border: 1px solid var(--line-soft); padding: 7px 12px;
+    font-size: 10px; letter-spacing: 1.6px; color: var(--muted); white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; background: rgba(6, 11, 18, 0.75);
+  }
+  .ticker b { color: var(--accent); font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <div class="sigil"></div>
+      <div>
+        <h1>GHOST<b>//</b>LATTICE</h1>
+        <div class="tagline">NUMERAI TELEMETRY · QUANTUM RESERVOIR FORGE</div>
+      </div>
+    </div>
+    <div class="head-right">
+      <div class="chip"><span class="led" id="led-round"></span>ROUND <strong id="round">--</strong></div>
+      <div class="chip">CLOSES <strong id="countdown">--:--:--</strong></div>
+      <div class="chip"><span class="led" id="led-link"></span><span id="link-label">LINK</span></div>
+      <div class="chip" id="clock">--:--:-- UTC</div>
+    </div>
+  </header>
+
+  <div class="ticker" id="ticker">awaiting telemetry …</div>
+
+  <div class="kpis">
+    <div class="kpi" id="k-mean"><div class="k">era mean corr</div><div class="v" id="v-mean">--</div><div class="s" id="s-mean">unseen holdout</div></div>
+    <div class="kpi" id="k-sharpe"><div class="k">sharpe</div><div class="v" id="v-sharpe">--</div><div class="s" id="s-sharpe">per-era</div></div>
+    <div class="kpi vio"><div class="k">eras scored</div><div class="v" id="v-eras">--</div><div class="s" id="s-eras">holdout window</div></div>
+    <div class="kpi"><div class="k">alpha</div><div class="v" id="v-alpha">--</div><div class="s">readout ridge</div></div>
+    <div class="kpi"><div class="k">vs raw ridge</div><div class="v" id="v-lift">--</div><div class="s">era-mean lift</div></div>
+    <div class="kpi"><div class="k">data through</div><div class="v" id="v-data" style="font-size:18px">--</div><div class="s" id="s-data">labelled rows</div></div>
+  </div>
+
+  <div class="grid">
+    <div style="display:flex; flex-direction:column; gap:12px;">
+      <div class="panel">
+        <h2>SIGNAL INTEGRITY <span id="chart-window">per era spearman</span></h2>
+        <div class="chart-wrap"><canvas id="eras" height="250"></canvas></div>
+        <div class="legend">
+          <span><i style="background:#00ffc8"></i>GHOST-LATTICE</span>
+          <span><i style="background:#8a7bff"></i>RIDGE / RAW FEATURES</span>
+          <span><i style="background:#3c4d60"></i>ZERO</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>ROLLING STABILITY <span>10-era mean</span></h2>
+        <div class="chart-wrap"><canvas id="rolling" height="150"></canvas></div>
+      </div>
+
+      <div class="panel">
+        <h2>BLOCK PERFORMANCE <span id="block-window">unseen holdout</span></h2>
+        <div class="blocks" id="blocks"><div class="empty">no block data</div></div>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:12px;">
+      <div class="panel">
+        <h2>MODEL STATE <span id="state-src">source</span></h2>
+        <div class="kv" id="state"></div>
+      </div>
+
+      <div class="panel">
+        <h2>ADAPTIVE READOUT <span id="ad-meta">walk-forward</span></h2>
+        <div class="kv" id="adaptive"><div class="empty">no walk-forward run</div></div>
+      </div>
+
+      <div class="panel">
+        <h2>SUBMISSION <span id="sub-round">latest export</span></h2>
+        <div class="kv" id="submission"><div class="empty">no export found</div></div>
+      </div>
+
+      <div class="panel">
+        <h2>SIGNAL DISTRIBUTION <span>rank-scaled 0…1</span></h2>
+        <div class="chart-wrap"><canvas id="hist" height="130"></canvas></div>
+      </div>
+
+      <div class="panel">
+        <h2>STRONGEST NAMES <span>top of book</span></h2>
+        <div class="scroll" style="max-height:180px"><table id="names"><tbody></tbody></table></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:12px;">
+    <h2>NUMERAI LEADERBOARD <span id="lb-meta">public standings</span></h2>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>MODEL</th><th>CORJ60</th><th>CORR20V2</th>
+            <th>MMC</th><th>NMR STAKED</th><th>13W</th><th>52W</th>
+          </tr>
+        </thead>
+        <tbody id="lb"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    <span id="foot-left">GHOST-LATTICE QNN · NO GRADIENTS · CHAOS + SPECTRAL GENESIS + CONVEX READOUT</span>
+    <span id="foot-right">--</span>
+  </footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (v, d = 4) => (v === null || v === undefined || Number.isNaN(v))
+  ? "--" : (v >= 0 ? "+" : "") + Number(v).toFixed(d);
+const pct = (v) => (v === null || v === undefined) ? "--" : (Number(v) * 100).toFixed(2) + "%";
+
+/* ---------- canvas helpers ---------- */
+function fit(canvas) {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.round(rect.width * dpr));
+  canvas.height = Math.max(1, Math.round((canvas.getAttribute("height") || 200) * dpr));
+  canvas.style.height = (canvas.getAttribute("height") || 200) + "px";
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w: rect.width, h: Number(canvas.getAttribute("height") || 200) };
+}
+
+function drawErase(ctx, w, h) {
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = "rgba(120,160,200,0.10)";
+  ctx.lineWidth = 1;
+  for (let i = 1; i < 5; i++) {
+    const y = (h / 5) * i;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+}
+
+function drawSeries(canvas, series, opts = {}) {
+  const { ctx, w, h } = fit(canvas);
+  drawErase(ctx, w, h);
+  const padL = 34, padR = 6, padT = 10, padB = 20;
+  const all = series.flatMap((s) => s.values.filter((v) => v !== null && v !== undefined));
+  if (!all.length) return;
+  let lo = Math.min(...all, 0), hi = Math.max(...all, 0);
+  if (hi - lo < 1e-6) { hi += 0.01; lo -= 0.01; }
+  const span = hi - lo;
+  const x = (i, n) => padL + (w - padL - padR) * (n <= 1 ? 0.5 : i / (n - 1));
+  const y = (v) => padT + (h - padT - padB) * (1 - (v - lo) / span);
+
+  if (opts.grid !== false) {
+    ctx.fillStyle = "rgba(111,139,168,0.85)";
+    ctx.font = "9px ui-monospace, monospace";
+    ctx.textAlign = "right";
+    for (let i = 0; i <= 4; i++) {
+      const v = lo + (span * i) / 4;
+      ctx.fillText(v.toFixed(3), padL - 6, y(v) + 3);
+    }
+  }
+  // zero line
+  ctx.strokeStyle = "rgba(120,160,200,0.55)";
+  ctx.setLineDash([3, 4]);
+  ctx.beginPath(); ctx.moveTo(padL, y(0)); ctx.lineTo(w - padR, y(0)); ctx.stroke();
+  ctx.setLineDash([]);
+
+  series.forEach((s) => {
+    const n = s.values.length;
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = s.width || 1.3;
+    ctx.shadowColor = s.color;
+    ctx.shadowBlur = s.glow === false ? 0 : 9;
+    ctx.beginPath();
+    let started = false;
+    s.values.forEach((v, i) => {
+      if (v === null || v === undefined) return;
+      const px = x(i, n), py = y(v);
+      if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    if (s.dots) {
+      ctx.fillStyle = s.color;
+      s.values.forEach((v, i) => {
+        if (v === null || v === undefined) return;
+        ctx.beginPath(); ctx.arc(x(i, n), y(v), 1.7, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+  });
+
+  if (opts.labels && opts.labels.length) {
+    ctx.fillStyle = "rgba(111,139,168,0.8)";
+    ctx.font = "9px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    const step = Math.max(1, Math.floor(opts.labels.length / 7));
+    opts.labels.forEach((lab, i) => {
+      if (i % step) return;
+      ctx.fillText(lab, x(i, opts.labels.length), h - 5);
+    });
+  }
+}
+
+function drawBars(canvas, values) {
+  const { ctx, w, h } = fit(canvas);
+  drawErase(ctx, w, h);
+  if (!values.length) return;
+  const padL = 30, padB = 14, padT = 8;
+  const max = Math.max(...values, 0.0001);
+  const bw = (w - padL - 6) / values.length;
+  const zero = padT + (h - padT - padB) * (max / (max * 1.15));
+  values.forEach((v, i) => {
+    const hh = (h - padT - padB) * (Math.abs(v) / (max * 1.15));
+    ctx.fillStyle = v >= 0 ? "rgba(0,255,200,0.75)" : "rgba(255,90,110,0.75)";
+    ctx.shadowColor = v >= 0 ? "#00ffc8" : "#ff5a6e";
+    ctx.shadowBlur = 8;
+    ctx.fillRect(padL + i * bw + 1, v >= 0 ? zero - hh : zero, bw - 2, hh);
+    ctx.shadowBlur = 0;
+  });
+  ctx.strokeStyle = "rgba(120,160,200,0.5)";
+  ctx.beginPath(); ctx.moveTo(padL, zero); ctx.lineTo(w - 4, zero); ctx.stroke();
+}
+
+/* ---------- render ---------- */
+function setLed(id, state) {
+  const el = $(id);
+  el.className = "led " + state;
+}
+
+function renderModel(m) {
+  const s = m.scores || {};
+  $("v-mean").textContent = fmt(s.mean, 4);
+  $("v-sharpe").textContent = fmt(s.sharpe, 2);
+  $("v-eras").textContent = s.n_eras ?? "--";
+  $("v-alpha").textContent = m.alpha ?? "--";
+  $("k-mean").className = "kpi " + (s.mean >= 0 ? "pos" : "neg");
+  $("k-sharpe").className = "kpi " + (s.sharpe >= 0 ? "pos" : "neg");
+
+  const raw = m.baselines?.ridge_raw;
+  const lift = (raw && s.mean !== null && raw.mean !== null) ? s.mean - raw.mean : null;
+  $("v-lift").textContent = fmt(lift, 4);
+  $("k-lift")?.classList.add(lift >= 0 ? "pos" : "neg");
+  document.getElementById("v-lift").parentElement.className =
+    "kpi " + (lift === null ? "" : lift >= 0 ? "pos" : "neg");
+
+  const meta = m.model_meta || {};
+  const through = meta.data_through || m.deploy?.data_through;
+  $("v-data").textContent = through || "--";
+  $("s-data").textContent = m.snapshot_vintage ? "vintage " + m.snapshot_vintage : "labelled rows";
+
+  if (m.schedule?.test) {
+    $("chart-window").textContent = m.schedule.test[0] + " → " + m.schedule.test[1];
+    $("block-window").textContent = m.schedule.test[0] + " → " + m.schedule.test[1];
+  }
+
+  // table of state
+  const rows = [
+    ["source", m.source],
+    ["snapshot", m.snapshot_vintage || "--"],
+    ["features", m.features],
+    ["target", m.target],
+    ["forge dim", meta.forge_dim || "--"],
+    ["readout rows", meta.rows_readout || "--"],
+    ["evolved", (meta.evolved_at || "--").replace("T", " ")],
+    ["alpha on", (meta.alpha_selected_on || []).join(" → ") || "--"],
+    ["holdout", (meta.holdout_window || []).join(" → ") || "--"],
+    ["device", meta.device || "cuda"],
+  ];
+  $("state").innerHTML = rows.map(([k, v]) =>
+    `<div class="k">${k}</div><div class="v">${v ?? "--"}</div>`).join("");
+  $("state-src").textContent = m.source || "results json";
+
+  // era chart
+  const per = m.per_era || [];
+  const labels = per.map((r) => (r.date || "").slice(2, 7));
+  drawSeries($("eras"), [
+    { values: per.map((r) => r.gl), color: "#00ffc8", width: 1.5, dots: true },
+    { values: per.map((r) => r.ridge), color: "#8a7bff", width: 1.1, glow: false },
+  ], { labels });
+
+  // rolling 10
+  const roll = (arr, w = 10) => arr.map((_, i) => {
+    const slice = arr.slice(Math.max(0, i - w + 1), i + 1).filter((v) => v !== null && v !== undefined);
+    return slice.length < 3 ? null : slice.reduce((a, b) => a + b, 0) / slice.length;
+  });
+  drawSeries($("rolling"), [
+    { values: roll(per.map((r) => r.gl)), color: "#00ffc8" },
+    { values: roll(per.map((r) => r.ridge)), color: "#8a7bff", glow: false },
+  ], { labels });
+
+  // adaptive walk-forward comparison
+  const ad = m.adaptive;
+  if (ad && ad.recent_from_2026_02) {
+    const r = ad.recent_from_2026_02;
+    const line = (s) => s ? `${fmt(s.mean, 4)} · sh ${fmt(s.sharpe, 2)} · hit ${(s.hit_rate * 100).toFixed(0)}%` : "--";
+    $("adaptive").innerHTML = [
+      ["online ghost-lattice", line(r.online_gl)],
+      ["static (deployed)", line(r.static_gl)],
+      ["online raw ridge", line(r.online_raw)],
+      ["eras", r.online_gl ? r.online_gl.n_eras : "--"],
+      ["window", (ad.config && ad.config.window_eras) ? ad.config.window_eras + " eras" : "--"],
+    ].map(([k, v]) => `<div class="k">${k}</div><div class="v">${v}</div>`).join("");
+    $("ad-meta").textContent = "since 2026-02";
+  }
+
+  // blocks
+  const blocks = m.blocks || [];
+  $("blocks").innerHTML = blocks.length
+    ? blocks.map((b) => `
+      <div class="block">
+        <div class="b-k">${b.label}</div>
+        <div class="b-v ${b.ghost_lattice_mean >= 0 ? "pos" : "neg"}">${fmt(b.ghost_lattice_mean, 4)}</div>
+        <div class="b-s">ridge ${fmt(b.ridge_mean, 4)} · hit ${(b.hit_rate * 100).toFixed(0)}%</div>
+      </div>`).join("")
+    : `<div class="empty">no block data</div>`;
+}
+
+function renderSubmission(files) {
+  if (!files || !files.length) {
+    $("submission").innerHTML = `<div class="empty">no export found · run numerai_export.py</div>`;
+    return;
+  }
+  const f = files[0];
+  $("sub-round").textContent = "round " + (f.round || "?");
+  $("submission").innerHTML = [
+    ["file", f.file],
+    ["rows", f.rows],
+    ["signal range", `${Number(f.signal_min).toFixed(6)} … ${Number(f.signal_max).toFixed(6)}`],
+    ["mean signal", Number(f.signal_mean).toFixed(6)],
+    ["written", (f.modified_at || "").replace("T", " ").slice(0, 19)],
+  ].map(([k, v]) => `<div class="k">${k}</div><div class="v">${v}</div>`).join("");
+
+  const names = [...(f.top || [])].slice(0, 10);
+  $("names").querySelector("tbody").innerHTML = names.map((n) =>
+    `<tr><td class="dim">${n.ticker}</td><td class="pos">${Number(n.signal).toFixed(4)}</td></tr>`
+  ).join("") || `<tr><td class="empty">no names</td></tr>`;
+}
+
+async function loadSignal(file) {
+  try {
+    const r = await fetch("/api/signal" + (file ? "?file=" + encodeURIComponent(file) : ""), { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    drawBars($("hist"), d.histogram);
+  } catch { drawBars($("hist"), []); }
+}
+
+function renderLeaderboard(d) {
+  const body = $("lb");
+  if (d.error) {
+    body.innerHTML = `<tr><td colspan="8" class="err">LINK DOWN · ${d.error}</td></tr>`;
+    $("lb-meta").textContent = "unreachable";
+    return;
+  }
+  $("lb-meta").textContent = `${d.count} models · fetched ${new Date(d.fetched_at).toUTCString().slice(17, 25)} UTC`;
+  body.innerHTML = (d.rows || []).map((r) => {
+    const ours = d.username && String(r.username).toLowerCase() === d.username.toLowerCase();
+    return `<tr class="${ours ? "ours" : ""}">
+      <td class="rank">${r.rank}</td>
+      <td>${r.username}${ours ? " ◂" : ""}</td>
+      <td class="${Number(r.corj60Rep) >= 0 ? "pos" : "neg"}">${pct(r.corj60Rep)}</td>
+      <td class="${Number(r.corr20V2Rep) >= 0 ? "pos" : "neg"}">${pct(r.corr20V2Rep)}</td>
+      <td class="${Number(r.mmcRep) >= 0 ? "pos" : "neg"}">${pct(r.mmcRep)}</td>
+      <td>${r.nmrStaked ? Number(r.nmrStaked).toFixed(1) : "--"}</td>
+      <td class="${Number(r.return_13_weeks) >= 0 ? "pos" : "neg"}">${pct(r.return_13_weeks)}</td>
+      <td class="${Number(r.return_52_weeks) >= 0 ? "pos" : "neg"}">${pct(r.return_52_weeks)}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="8" class="empty">no rows</td></tr>`;
+}
+
+function renderRound(d) {
+  if (d.error) {
+    $("round").textContent = "--";
+    $("led-round").className = "led off";
+    return;
+  }
+  $("round").textContent = d.round;
+  $("led-round").className = "led " + (d.open ? "on" : "warn");
+  window.__closeAt = Date.now() + d.seconds_to_close * 1000;
+  $("countdown").dataset.open = d.open ? "1" : "0";
+  const ticker = `ROUND ${d.round} · OPENS ${d.open_time} · CLOSES ${d.close_time} · SCORES ${d.score_time} · RESOLVES ${d.resolve_time}`;
+  $("ticker").innerHTML = ticker.replace(/(ROUND \d+)/, "<b>$1</b>");
+}
+
+function tick() {
+  const now = new Date();
+  $("clock").textContent = now.toISOString().slice(11, 19) + " UTC";
+  if (window.__closeAt) {
+    const s = Math.max(0, Math.floor((window.__closeAt - Date.now()) / 1000));
+    const hh = String(Math.floor(s / 3600)).padStart(2, "0");
+    const mm = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+    const ss = String(s % 60).padStart(2, "0");
+    $("countdown").textContent = s > 0 ? `${hh}:${mm}:${ss}` : "CLOSED";
+  }
+}
+
+async function getJSON(path) {
+  const r = await fetch(path, { cache: "no-store" });
+  const d = await r.json().catch(() => ({ error: "bad json" }));
+  if (!r.ok) throw Object.assign(new Error("http " + r.status), { payload: d });
+  return d;
+}
+
+async function refresh() {
+  try {
+    const m = await getJSON("/api/model");
+    renderModel(m);
+    setLed("led-link", "on");
+    $("link-label").textContent = "LINK";
+  } catch (e) {
+    $("link-label").textContent = "NO MODEL";
+    setLed("led-link", "warn");
+  }
+
+  try { renderSubmission((await getJSON("/api/submissions")).files); loadSignal(); }
+  catch { /* keep last */ }
+
+  try { renderRound(await getJSON("/api/round")); }
+  catch { setLed("led-round", "off"); $("round").textContent = "OFFLINE"; }
+
+  try { renderLeaderboard(await getJSON("/api/leaderboard?limit=50")); }
+  catch (e) { renderLeaderboard({ error: e.message }); }
+
+  $("foot-right").textContent =
+    "SYNC " + new Date().toISOString().replace("T", " ").slice(0, 19) + " UTC · AUTO 60s";
+}
+
+window.addEventListener("resize", () => refresh());
+setInterval(tick, 1000);
+setInterval(refresh, 60000);
+tick();
+refresh();
+</script>
+</body>
+</html>
