@@ -10,7 +10,7 @@ dashboard/
   server.py          FastAPI service (6 endpoints, TTL-cached Numerai calls)
   static/index.html  the dashboard (vanilla JS + canvas, no CDN, works offline)
   requirements.txt   fastapi, uvicorn, numerapi
-  render.yaml        one-click Render blueprint
+  (../../render.yaml) one-click Render blueprint, kept at the repo root
 ```
 
 ## Run locally
@@ -35,8 +35,10 @@ source is missing the panel says so; nothing is placeholdered.
 
 ## Deploy on Render
 
-`render.yaml` is a working blueprint (root directory `The-Ghost-Lattice/dashboard`).
-Or by hand:
+`render.yaml` sits at the **repository root** (`Edge-Of-Chaos/render.yaml`), because
+Render only auto-detects the blueprint there; it sets `rootDir:
+The-Ghost-Lattice/dashboard`. On Render choose **New +** then **Blueprint**, pick
+the repo, and approve. Or by hand:
 
 - **Build:** `pip install -r requirements.txt`
 - **Start:** `uvicorn server:app --host 0.0.0.0 --port $PORT`
