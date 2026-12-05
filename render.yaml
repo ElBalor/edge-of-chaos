@@ -4,18 +4,19 @@ services:
     runtime: python
     plan: free
     region: oregon
-    rootDir: The-Ghost-Lattice/dashboard
-    buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    # The dashboard reads ../code (model evidence) and ../Phantom/submissions
+    # (the CSVs we actually sent), so the whole The-Ghost-Lattice tree ships.
+    rootDir: The-Ghost-Lattice
+    buildCommand: pip install -r dashboard/requirements.txt
+    startCommand: cd dashboard && uvicorn server:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
     envVars:
       - key: PYTHON_VERSION
         value: "3.11.9"
-      # Optional: highlight our own leaderboard row.
+      # Highlights our own row on the public leaderboard.
       - key: NUMERAI_USERNAME
-        sync: false
-      # Optional: only needed for private model scores / uploading.
-      - key: NUMERAI_PUBLIC_ID
-        sync: false
-      - key: NUMERAI_SECRET_KEY
-        sync: false
+        value: starlabxai
+      # Pins the model slot so the per-round score panel needs no credentials:
+      # every endpoint it touches is public.
+      - key: NUMERAI_MODEL_ID
+        value: cfcff807-6e50-440e-be50-74b52758054c

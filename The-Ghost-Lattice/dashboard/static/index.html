@@ -244,6 +244,11 @@
       </div>
 
       <div class="panel">
+        <h2>ROUND SCORE <span id="score-round">round 1412</span></h2>
+        <div class="kv" id="scores"><div class="empty">pending…</div></div>
+      </div>
+
+      <div class="panel">
         <h2>SIGNAL DISTRIBUTION <span>rank-scaled 0…1</span></h2>
         <div class="chart-wrap"><canvas id="hist" height="130"></canvas></div>
       </div>
@@ -481,6 +486,35 @@ function renderModel(m) {
     : `<div class="empty">no block data</div>`;
 }
 
+function renderScores(d) {
+  if (!d || d.error) {
+    $("scores").innerHTML = `<div class="k">status</div><div class="v err">${d && d.error ? d.error : "unreachable"}</div>`;
+    return;
+  }
+  $("score-round").textContent = "round " + d.round + (d.closed ? "" : " · open");
+  const rows = [];
+  rows.push(["round", d.round]);
+  rows.push(["resolved", d.round_resolved === null ? "--" : (d.round_resolved ? "yes" : "no")]);
+  rows.push(["closed", d.closed ? "yes" : "no"]);
+  if (d.score_time) rows.push(["score time", String(d.score_time).replace("T", " ").slice(0, 16)]);
+  if (d.resolve_time) rows.push(["resolves", String(d.resolve_time).replace("T", " ").slice(0, 16)]);
+  const scores = d.scores || [];
+  if (scores.length) {
+    scores.forEach((s) => {
+      const val = s.value === null || s.value === undefined ? "--" : Number(s.value).toFixed(6);
+      const pct = s.percentile === null || s.percentile === undefined ? "--" : Number(s.percentile).toFixed(4);
+      rows.push([s.field, `${val}  (${pct})`]);
+    });
+  } else {
+    rows.push(["scores", "pending — no values yet"]);
+  }
+  if ((d.daily_scores || []).length) {
+    rows.push(["daily", d.daily_scores.length + " rows"]);
+  }
+  $("scores").innerHTML = rows.map(([k, v]) =>
+    `<div class="k">${k}</div><div class="v">${v ?? "--"}</div>`).join("");
+}
+
 function renderSubmission(files) {
   if (!files || !files.length) {
     $("submission").innerHTML = `<div class="empty">no export found · run numerai_export.py</div>`;
@@ -580,6 +614,9 @@ async function refresh() {
 
   try { renderSubmission((await getJSON("/api/submissions")).files); loadSignal(); }
   catch { /* keep last */ }
+
+  try { renderScores(await getJSON("/api/scores?round=1412")); }
+  catch (e) { renderScores({ error: e.message }); }
 
   try { renderRound(await getJSON("/api/round")); }
   catch { setLed("led-round", "off"); $("round").textContent = "OFFLINE"; }

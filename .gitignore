@@ -22,3 +22,13 @@ Thumbs.db
 *.env
 *.env.*
 !*.env.example
+
+# --- vendored / dependency folders (never commit) ---
+.deps/
+.deps-*/
+vendor/
+vendors/
+third_party/
+node_modules/
+.venv/
+venv/

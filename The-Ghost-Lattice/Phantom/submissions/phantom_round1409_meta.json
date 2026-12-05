@@ -1,0 +1,23 @@
+{
+  "model": "phantom-cp28-multiscale",
+  "projection": false,
+  "alpha": 1000.0,
+  "features": 100,
+  "readout_rows": 1020,
+  "readout_eras": [
+    "2026-05-01",
+    "2026-11-20"
+  ],
+  "live_rows": 7055,
+  "checks": {
+    "rows": 7055,
+    "unique_tickers": 7055,
+    "no_nan": true,
+    "signal_min": 0.00014174,
+    "signal_max": 1.0,
+    "in_unit_interval": true
+  },
+  "signal_correlation_to_example": 0.0563,
+  "written_utc": "2026-12-02T07:13:06.873964+00:00",
+  "seconds": 15.2
+}

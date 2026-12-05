@@ -39,8 +39,13 @@ from fastapi.staticfiles import StaticFiles
 APP_DIR = Path(__file__).resolve().parent
 CODE_DIR = Path(os.environ.get("GL_CODE_DIR", APP_DIR.parent / "code"))
 STATIC_DIR = APP_DIR / "static"
-SUBMISSIONS = CODE_DIR / "submissions"
+# Phantom/ is the home of every live submission we actually send.
+SUBMISSIONS = Path(os.environ.get(
+    "GL_SUBMISSIONS_DIR", APP_DIR.parent / "Phantom" / "submissions"))
 STARTED = time.time()
+
+# The model slot the dashboard scores against (override with NUMERAI_MODEL_ID).
+os.environ.setdefault("NUMERAI_MODEL_ID", "cfcff807-6e50-440e-be50-74b52758054c")
 
 app = FastAPI(title="Ghost-Lattice Numerai Telemetry", version="1.0.0")
 
@@ -317,6 +322,76 @@ def health() -> JSONResponse:
         "results": (_results_path() or Path("none")).name,
         "submissions": len(_submission_files()),
     })
+
+
+# ---------------------------------------------------------------------------
+# Per-round scores (Numerai)
+# ---------------------------------------------------------------------------
+
+def _scores_payload(number: Optional[int] = None) -> Dict[str, Any]:
+    import warnings
+
+    import sys as _sys
+    _sys.path.insert(0, str(APP_DIR.parent / "Phantom"))
+    from check_round_result import (
+        find_newest_round, resolve_model, round_info, round_slot, score_rows,
+    )
+
+    api = _api()
+    model = resolve_model(api, None)
+    number = number if number is not None else find_newest_round(api, model)
+
+    info = round_info(api, number)
+    slot = round_slot(api, model, number)
+    daily = [r for r in score_rows(api, model)
+             if str(r.get("roundNumber", r.get("round_number", number))) == str(number)]
+
+    rows: List[Dict[str, Any]] = []
+    round_resolved = None
+    if slot is not None:
+        round_resolved = bool(slot.get("roundResolved"))
+        for s in (slot.get("submissionScores") or []):
+            rows.append({
+                "field": str(s.get("displayName")),
+                "value": _jsonable(s.get("value")),
+                "percentile": _jsonable(s.get("percentile")),
+                "date": _jsonable(s.get("date")),
+            })
+
+    now = datetime.now(timezone.utc)
+    close = None
+    if info.get("closeTime"):
+        try:
+            close = datetime.fromisoformat(
+                str(info["closeTime"]).replace("Z", "+00:00"))
+        except (TypeError, ValueError):
+            close = None
+    closed = bool(close and now >= close)
+
+    return {
+        "model": model,
+        "round": number,
+        "closed": closed,
+        "round_resolved": round_resolved,
+        "close_time": _jsonable(info.get("closeTime")),
+        "score_time": _jsonable(info.get("scoreTime")),
+        "resolve_time": _jsonable(info.get("resolveTime")),
+        "checked_utc": now.isoformat(),
+        "scores": rows,
+        "daily_scores": _jsonable(daily[:20]),
+    }
+
+
+@app.get("/api/scores")
+def scores(round: Optional[int] = Query(None)) -> JSONResponse:
+    try:
+        number = round
+        data = cached(
+            f"scores:{os.environ.get('NUMERAI_MODEL_ID', '')}:{number}",
+            300, lambda: _scores_payload(number))
+    except Exception as exc:  # network / auth / schema drift
+        return JSONResponse({"error": str(exc)[:400]}, status_code=502)
+    return JSONResponse(data)
 
 
 # ---------------------------------------------------------------------------
