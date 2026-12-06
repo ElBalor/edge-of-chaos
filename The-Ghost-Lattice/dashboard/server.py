@@ -69,6 +69,8 @@ SUBMISSIONS = Path(os.environ.get(
 DATA_ROOT = Path(os.environ.get(
     "GL_DATA_DIR", APP_DIR.parents[1] / "data" / "Numerai" / "v6.0"))
 
+VAL_ORTHO = APP_DIR / "data" / "validation_orthogonality.json"
+
 USERNAME = os.environ.get("NUMERAI_USERNAME", "starlabxai").strip()
 MODEL_ID = os.environ.get(
     "NUMERAI_MODEL_ID", "cfcff807-6e50-440e-be50-74b52758054c")
@@ -638,6 +640,25 @@ def _quantiles(values: List[float], qs=(0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95)):
         idx = min(len(vals) - 1, max(0, int(round(q * (len(vals) - 1)))))
         out[f"p{int(q * 100)}"] = round(vals[idx], 6)
     return out
+
+
+@app.get("/api/validation-orthogonality")
+def validation_orthogonality() -> JSONResponse:
+    """Per-era similarity to published validation reference predictions.
+
+    This is a prebuilt artifact (see validation_orthogonality.py) because it
+    requires a model pass over validation eras. Serving it keeps the public
+    deck fast and works without the Numerai data snapshots.
+    """
+    if not VAL_ORTHO.exists():
+        return JSONResponse({
+            "error": "validation orthogonality artifact not built",
+            "hint": "python dashboard/validation_orthogonality.py --force",
+        }, status_code=404)
+    try:
+        return JSONResponse(json.loads(VAL_ORTHO.read_text(encoding="utf-8")))
+    except Exception as exc:
+        return JSONResponse({"error": str(exc)[:300]}, status_code=500)
 
 
 @app.get("/api/orthogonality")

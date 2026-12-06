@@ -1,0 +1,252 @@
+{
+  "generated_at": "2026-12-06T08:50:48.191321+00:00",
+  "model": "ghost-lattice-qnn",
+  "state_dir": "C:\\Users\\Heylel Yaka\\Desktop\\GRIMOIRE\\Edge-Of-Chaos\\The-Ghost-Lattice\\code\\live_state_recent",
+  "validation_file": "validation_current_small.parquet",
+  "window": {
+    "since": "2026-02-06",
+    "through": "2026-11-20",
+    "eras": 42,
+    "rows": 42000,
+    "rows_per_era_cap": 1000,
+    "out_of_sample": true
+  },
+  "references": [
+    {
+      "key": "example_model",
+      "label": "Example model / Jupiter benchmark",
+      "file": "validation_example_preds.parquet",
+      "column": "signal",
+      "summary": {
+        "n_eras": 42,
+        "mean": -0.040027,
+        "std": 0.041581,
+        "min": -0.118054,
+        "max": 0.013176,
+        "hit_rate": 0.2143,
+        "mean_abs": 0.04155
+      },
+      "series": [
+        {
+          "date": "2026-02-06",
+          "n": 1000,
+          "corr": -0.002044
+        },
+        {
+          "date": "2026-02-13",
+          "n": 1000,
+          "corr": 0.003916
+        },
+        {
+          "date": "2026-02-20",
+          "n": 1000,
+          "corr": 0.001417
+        },
+        {
+          "date": "2026-02-27",
+          "n": 1000,
+          "corr": -0.003437
+        },
+        {
+          "date": "2026-03-06",
+          "n": 1000,
+          "corr": 0.008928
+        },
+        {
+          "date": "2026-03-13",
+          "n": 1000,
+          "corr": 0.002301
+        },
+        {
+          "date": "2026-03-20",
+          "n": 1000,
+          "corr": 0.001237
+        },
+        {
+          "date": "2026-03-27",
+          "n": 1000,
+          "corr": 0.013176
+        },
+        {
+          "date": "2026-04-03",
+          "n": 1000,
+          "corr": -0.002916
+        },
+        {
+          "date": "2026-04-10",
+          "n": 1000,
+          "corr": -0.018894
+        },
+        {
+          "date": "2026-04-17",
+          "n": 1000,
+          "corr": -0.026578
+        },
+        {
+          "date": "2026-04-24",
+          "n": 1000,
+          "corr": -0.009658
+        },
+        {
+          "date": "2026-05-01",
+          "n": 1000,
+          "corr": -0.016522
+        },
+        {
+          "date": "2026-05-08",
+          "n": 1000,
+          "corr": -0.012264
+        },
+        {
+          "date": "2026-05-15",
+          "n": 1000,
+          "corr": -0.04416
+        },
+        {
+          "date": "2026-05-22",
+          "n": 1000,
+          "corr": -0.031586
+        },
+        {
+          "date": "2026-05-29",
+          "n": 1000,
+          "corr": -0.064052
+        },
+        {
+          "date": "2026-06-05",
+          "n": 1000,
+          "corr": -0.082142
+        },
+        {
+          "date": "2026-06-12",
+          "n": 1000,
+          "corr": -0.110137
+        },
+        {
+          "date": "2026-06-19",
+          "n": 1000,
+          "corr": -0.102856
+        },
+        {
+          "date": "2026-06-26",
+          "n": 1000,
+          "corr": -0.110031
+        },
+        {
+          "date": "2026-07-03",
+          "n": 1000,
+          "corr": -0.118054
+        },
+        {
+          "date": "2026-07-10",
+          "n": 1000,
+          "corr": -0.107859
+        },
+        {
+          "date": "2026-07-17",
+          "n": 1000,
+          "corr": -0.106093
+        },
+        {
+          "date": "2026-07-24",
+          "n": 1000,
+          "corr": -0.100025
+        },
+        {
+          "date": "2026-07-31",
+          "n": 1000,
+          "corr": -0.09777
+        },
+        {
+          "date": "2026-08-07",
+          "n": 1000,
+          "corr": -0.073643
+        },
+        {
+          "date": "2026-08-14",
+          "n": 1000,
+          "corr": -0.064812
+        },
+        {
+          "date": "2026-08-21",
+          "n": 1000,
+          "corr": -0.074081
+        },
+        {
+          "date": "2026-08-28",
+          "n": 1000,
+          "corr": -0.088744
+        },
+        {
+          "date": "2026-09-04",
+          "n": 1000,
+          "corr": -0.049852
+        },
+        {
+          "date": "2026-09-11",
+          "n": 1000,
+          "corr": -0.030961
+        },
+        {
+          "date": "2026-09-18",
+          "n": 1000,
+          "corr": -0.033887
+        },
+        {
+          "date": "2026-09-25",
+          "n": 1000,
+          "corr": 0.000171
+        },
+        {
+          "date": "2026-10-02",
+          "n": 1000,
+          "corr": 0.00081
+        },
+        {
+          "date": "2026-10-09",
+          "n": 1000,
+          "corr": -0.011307
+        },
+        {
+          "date": "2026-10-16",
+          "n": 1000,
+          "corr": -0.010293
+        },
+        {
+          "date": "2026-10-23",
+          "n": 1000,
+          "corr": -0.022122
+        },
+        {
+          "date": "2026-10-30",
+          "n": 1000,
+          "corr": 1.7e-05
+        },
+        {
+          "date": "2026-11-06",
+          "n": 1000,
+          "corr": -0.046571
+        },
+        {
+          "date": "2026-11-13",
+          "n": 1000,
+          "corr": -0.015903
+        },
+        {
+          "date": "2026-11-20",
+          "n": 1000,
+          "corr": -0.023857
+        }
+      ],
+      "aliases": [
+        "validation_benchmark_models.parquet"
+      ]
+    }
+  ],
+  "notes": [
+    "Per-era Spearman correlation between Phantom and each published reference, not the live corr_w_meta_model score.",
+    "Numerai no longer publishes meta_model.parquet for v6.0; the example model is the available crowd proxy. The builder uses meta_model.parquet automatically if it is ever present.",
+    "Low correlation is a similarity measure, not evidence of alpha.",
+    "Identical published series collapsed: validation_benchmark_models.parquet"
+  ]
+}

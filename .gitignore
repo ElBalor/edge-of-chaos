@@ -1,5 +1,8 @@
 # --- datasets (MNIST / Fashion-MNIST raw) ---
 data/
+# ...except the dashboard's small prebuilt orthogonality artifact.
+!The-Ghost-Lattice/dashboard/data/
+!The-Ghost-Lattice/dashboard/data/**
 
 # --- model artifacts ---
 *.pt

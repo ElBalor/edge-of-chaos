@@ -103,6 +103,28 @@ snapshot. The signal table, histogram and per-feature exposures report
 skipped. Rounds, scores, orthogonality references, peers, account and uploads
 are unaffected.
 
+## Validation-era orthogonality
+
+The Orthogonality sector also shows a **historical** similarity: per-era
+Spearman correlation between Phantom and Numerai's published validation
+reference predictions, on eras after the retrain holdout start
+(`2026-02-06` → `2026-11-20` at build time).
+
+```bash
+python validation_orthogonality.py --force
+# writes data/validation_orthogonality.json
+```
+
+It prefers `meta_model.parquet` when present and otherwise uses
+`validation_example_preds.parquet` and `validation_benchmark_models.parquet`.
+For v6.0 Numerai no longer serves `meta_model.parquet`, and the example
+predictions are byte-identical to the `lgbm_jupiter_60` benchmark, so the
+builder collapses them into one reference. The JSON is committed, so a Render
+deployment can serve the panel without the (gitignored) parquet snapshots.
+
+Caveat: low or negative correlation means the model is unlike the crowd; it is
+not evidence of alpha. Only NCORR/NMMC after scoring judge that.
+
 ## Round alerts
 
 The strip under the header shows the current round’s close countdown and turns
@@ -129,5 +151,8 @@ Public: `/api/config`, `/api/health`, `/api/model`, `/api/round`,
 Authenticated: `/api/overview`, `/api/scores`, `/api/score-series`,
 `/api/orthogonality` (partly public), `POST /api/upload`,
 `POST /api/generate`, `/api/jobs/{id}`.
+
+Artifact: `/api/validation-orthogonality` (served from
+`dashboard/data/validation_orthogonality.json`, no Numerai key needed).
 
 Credentials are read from the environment only; no endpoint echoes them.

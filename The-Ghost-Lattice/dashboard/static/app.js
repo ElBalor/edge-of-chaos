@@ -321,12 +321,14 @@ const CORE_LOAD = [
 ];
 const REST_LOAD = [
   ['ortho', '/api/orthogonality'],
+  ['valortho', '/api/validation-orthogonality'],
   ['lb', '/api/leaderboard?limit=300'],
   ['submissions', '/api/submissions'],
 ];
 const LABELS = {
   config: 'handshake', overview: 'account uplink', model: 'lattice memory',
   rounds: 'round ledger', ortho: 'orthogonality scan',
+  valortho: 'validation similarity',
   lb: 'peer constellation', submissions: 'signal archive',
 };
 
@@ -968,6 +970,8 @@ const RENDERERS = {
           MMC only pays for the first case.</div>
       </div>
 
+      ${valBlock(o)}
+
       <div class="block">
         <h3>peer MMC distribution <em>top ${peers.count ?? 0} accounts</em></h3>
         <div class="split">
@@ -996,6 +1000,7 @@ const RENDERERS = {
       mount() {
         const v = o.meta?.dissimilarity ?? 0;
         state.deck?.setOrthogonality(v);
+        drawValidationChart();
       },
     };
   },
@@ -1231,6 +1236,52 @@ function roundTimeline(r) {
     return `<div class="step ${done ? 'done' : ''} ${isNow ? 'now' : ''}">
       <div class="bar"></div>${esc(label)}</div>`;
   }).join('')}</div>`;
+}
+
+function valBlock() {
+  const v = state.valortho;
+  if (!v || v.error || !(v.references || []).length) return '';
+  const refs = v.references;
+  const palette = ['#39ffd0', '#9b7bff', '#ffb347'];
+  return `<div class="block">
+    <h3>validation eras <em>${esc(v.window?.since)} → ${esc(v.window?.through)}</em></h3>
+    <div class="stat-grid" style="grid-template-columns:${refs.length === 1 ? '1fr' : '1fr 1fr'}">
+      ${refs.map((r) => `<div class="stat">
+        <div class="k">${esc(r.key === 'meta_model' ? 'meta model' : r.label)}</div>
+        <div class="v ${cls(r.summary.mean)}">${fmt(r.summary.mean, 4)}</div>
+        <div class="s">${r.summary.n_eras} eras · ${Math.round((r.summary.hit_rate || 0) * 100)}% positive</div>
+      </div>`).join('')}
+    </div>
+    <div class="chart-box"><canvas class="chart" data-h="150" id="val-ortho"></canvas></div>
+    <div class="legend">${refs.map((r, i) =>
+      `<span><i style="background:${palette[i % 3]}"></i>${esc(r.label)}</span>`).join('')}</div>
+    <div class="hint">Per-era Spearman vs published reference predictions,
+      ${v.window?.rows ? v.window.rows.toLocaleString() : '--'} rows across
+      ${v.window?.eras ?? '--'} eras.
+      ${v.window?.out_of_sample ? 'Every era is after the retrain holdout start.' : 'Includes fitted eras.'}
+      This is not the live corr_w_meta_model score.</div>
+    ${refs.some((r) => r.key === 'example_model')
+      ? `<div class="note warn" style="margin-top:8px">Numerai no longer serves
+         <b>meta_model.parquet</b> for v6.0, so the example model is the published
+         crowd proxy. The builder prefers a meta-model file automatically if one
+         appears.</div>` : ''}
+  </div>`;
+}
+
+function drawValidationChart() {
+  const canvas = $('#val-ortho');
+  const refs = state.valortho?.references || [];
+  if (!canvas || !refs.length) return;
+  const palette = ['#39ffd0', '#9b7bff', '#ffb347'];
+  const dates = [...new Set(refs.flatMap((r) => r.series.map((p) => p.date)))].sort();
+  const series = refs.slice(0, 3).map((r, i) => {
+    const map = new Map(r.series.map((p) => [p.date, p.corr]));
+    return {
+      values: dates.map((d) => (map.has(d) ? map.get(d) : null)),
+      color: palette[i % 3], width: 1.4, dots: true,
+    };
+  });
+  lineChart(canvas, series, { height: 150, labels: dates.map((d) => d.slice(2, 7)) });
 }
 
 function zipPredictions(p) {
