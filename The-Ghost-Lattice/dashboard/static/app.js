@@ -537,6 +537,11 @@ function mountRail() {
 
 function openSection(key, opts = {}) {
   if (!SECTIONS[key]) key = 'core';
+  // Any panel change stops a live score poll; the Scores mount restarts it.
+  if (state.scoreTimer) {
+    clearInterval(state.scoreTimer);
+    state.scoreTimer = null;
+  }
   state.section = key;
   if (window.location.hash.slice(1) !== key) {
     history.replaceState(null, '', '#' + key);
@@ -845,7 +850,10 @@ const RENDERERS = {
       return {
         html: `<div class="field"><label>round</label><select class="input" id="score-round">${options}</select></div>
           <div class="note bad">${esc(d?.error || 'scores unavailable')}</div>`,
-        mount: () => bindScoreSelect(),
+        mount() {
+          bindScoreSelect();
+          retryScores(d?.round ?? state.selectedRound);
+        },
       };
     }
 
@@ -856,6 +864,19 @@ const RENDERERS = {
       : '—';
     const latest = d.scores || [];
     const seriesNames = Object.keys(d.series || {});
+    const canon = d.canon || {};
+    const canonMetrics = canon.metrics || [];
+    const canonPrinted = canon.printed || [];
+    const canonCards = canonMetrics.map((n) => {
+      const s = latest.find((x) => x.field === n);
+      return `<div class="stat">
+        <div class="k">${esc(n)}</div>
+        <div class="v ${cls(s?.value)}" style="font-size:19px">${s ? fmt(s.value, 6) : '--'}</div>
+        <div class="s">${s
+          ? `day ${s.day ?? '--'} of ${canon.total_days || '--'} · pct ${s.percentile != null ? pct(s.percentile, 1) : '--'}`
+          : 'waiting for first print'}</div>
+      </div>`;
+    }).join('');
 
     const cards = latest.map((s) => `
       <div class="stat">
@@ -869,8 +890,20 @@ const RENDERERS = {
       <div class="note">
         <b>Round ${d.round}</b> · ${esc(d.status || '')} · ${d.round_resolved ? 'resolved' : 'unresolved'}<br>
         Scores begin ${esc(when(d.score_time))} · resolves ${esc(when(d.resolve_time))}<br>
-        Canonical values only finalise at resolve; early days are partial.
+        ${canonMetrics.length
+          ? `Canon configs print from ${esc(when(canon.start))} and finalise ${esc(when(canon.end))}.`
+          : 'Canonical values only finalise at resolve; early days are partial.'}
       </div>
+
+      ${canonMetrics.length ? `<div class="block">
+        <h3>canonical scoreboard <em>${canonPrinted.length ? 'printing' : 'waiting'}</em></h3>
+        <div class="stat-grid">${canonCards}</div>
+        <div class="hint" id="score-live">${canonPrinted.length
+          ? 'Canonical values printed · updates stop after the first day.'
+          : `Canon values begin ${esc(when(canon.start))} · ${canonNear(canon)
+              ? 'polling every 30s while this panel is open.'
+              : 'live polling starts 7 days before.'}`}</div>
+      </div>` : ''}
 
       <div class="block">
         <h3>latest prints <em>${esc(when(d.checked_utc))}</em></h3>
@@ -909,6 +942,7 @@ const RENDERERS = {
       html,
       mount() {
         bindScoreSelect();
+        startScorePoll(d);
         const names = Object.keys(d.series || {}).filter((n) => (d.series[n] || []).some((p) => p.value != null));
         const palette = ['#39ffd0', '#9b7bff', '#ffb347', '#ff2d55', '#7fe3c8'];
         const series = names.slice(0, 5).map((n, i) => ({
@@ -1337,6 +1371,59 @@ function bindScoreSelect() {
       toast(err.message, true);
     }
   });
+}
+
+// A transient boot failure (or an aborted fetch) leaves the panel dead; keep
+// trying so live score polling can still start once Numerai answers.
+function retryScores(round) {
+  if (!round) return;
+  let tries = 0;
+  state.scoreTimer = setInterval(async () => {
+    if (++tries > 20) {
+      clearInterval(state.scoreTimer);
+      state.scoreTimer = null;
+      return;
+    }
+    try {
+      const d = await getJSON(`/api/scores?round=${round}`, 60000);
+      clearInterval(state.scoreTimer);
+      state.scoreTimer = null;
+      state.scores = d;
+      openSection('scores');
+    } catch { /* retry */ }
+  }, 15000);
+}
+
+function canonNear(canon) {
+  const start = canon?.start ? Date.parse(canon.start) : 0;
+  return !start || Date.now() >= start - 7 * 86400000;
+}
+
+function startScorePoll(d) {
+  const canon = d?.canon || {};
+  if (!(canon.metrics || []).length) return;
+  if ((canon.printed || []).length) return;      // already on screen
+  if (!canonNear(canon)) return;                 // weeks early; don't hammer
+
+  state.scoreTimer = setInterval(async () => {
+    try {
+      const next = await getJSON(`/api/scores?round=${d.round}&live=1`, 30000);
+      const printed = next.canon?.printed || [];
+      const host = $('#score-live');
+      if (printed.length) {
+        clearInterval(state.scoreTimer);
+        state.scoreTimer = null;
+        state.scores = next;
+        openSection('scores');
+        const hit = (next.scores || []).find((s) => printed.includes(s.field));
+        toast(`round ${next.round} canon printed${hit ? ` · ${hit.field} ${fmt(hit.value, 4)}` : ''}`);
+        return;
+      }
+      if (host) {
+        host.textContent = `Canon values begin ${when(canon.start)} · last checked ${when(next.checked_utc)} · polling every 30s.`;
+      }
+    } catch { /* keep the last state; next tick retries */ }
+  }, 30000);
 }
 
 async function loadRoundScores(number, target) {

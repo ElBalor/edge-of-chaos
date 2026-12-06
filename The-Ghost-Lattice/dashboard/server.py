@@ -522,8 +522,11 @@ def _all_scores_raw() -> List[Dict[str, Any]]:
     return _jsonable(_api().submission_scores(MODEL_ID))
 
 
-def _scores_payload(number: Optional[int] = None) -> Dict[str, Any]:
-    return cached(f"scores:{number}", 180, lambda: _scores_payload_uncached(number))
+def _scores_payload(number: Optional[int] = None,
+                    live: bool = False) -> Dict[str, Any]:
+    # Live readers poll; keep their view fresh without hammering Numerai.
+    ttl = 25 if live else 180
+    return cached(f"scores:{number}", ttl, lambda: _scores_payload_uncached(number))
 
 
 def _scores_payload_uncached(number: Optional[int]) -> Dict[str, Any]:
@@ -572,6 +575,16 @@ def _scores_payload_uncached(number: Optional[int]) -> Dict[str, Any]:
     except Exception:
         pass
 
+    canon_cfgs = [c for c in configs if c.get("isCanonScore")]
+    canon_names = [c["displayName"] for c in canon_cfgs]
+    canon_days = {}
+    for name in canon_names:
+        days = [s["day"] for s in by_metric.get(name, [])
+                if s["value"] is not None and s["day"] is not None]
+        if days:
+            canon_days[name] = max(days)
+    canon_starts = [c.get("scoringStart") for c in canon_cfgs if c.get("scoringStart")]
+
     round_meta = next((r for r in mine if r.get("roundScoreTime")), None) or {}
     close = _parse_time(listing.get("closeTime")) or _parse_time(
         round_meta.get("roundCloseTime"))
@@ -609,13 +622,24 @@ def _scores_payload_uncached(number: Optional[int]) -> Dict[str, Any]:
         "daily_scores": [r for r in mine[-40:]],
         "series": by_metric,
         "configs": configs,
+        "canon": {
+            "metrics": canon_names,
+            "printed": [n for n in canon_names if n in canon_days],
+            "days": canon_days,
+            "total_days": max([int(c.get("totalScoreDays") or 0)
+                               for c in canon_cfgs] or [0]),
+            "start": min(canon_starts) if canon_starts else None,
+            "end": max([c.get("scoringEnd") for c in canon_cfgs
+                        if c.get("scoringEnd")] or [None]) if canon_cfgs else None,
+        },
     }
 
 
 @app.get("/api/scores")
-def scores(round: Optional[int] = Query(None)) -> JSONResponse:
+def scores(round: Optional[int] = Query(None),
+           live: bool = Query(False)) -> JSONResponse:
     try:
-        return JSONResponse(_scores_payload(round))
+        return JSONResponse(_scores_payload(round, live=live))
     except Exception as exc:  # network / auth / schema drift
         return JSONResponse({"error": str(exc)[:400]}, status_code=502)
 

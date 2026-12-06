@@ -140,6 +140,20 @@ deployment can serve the panel without the (gitignored) parquet snapshots.
 Caveat: low or negative correlation means the model is unlike the crowd; it is
 not evidence of alpha. Only NCORR/NMMC after scoring judge that.
 
+## Live score polling
+
+The Scores sector polls `/api/scores?round=N&live=1` every 30 seconds while
+it is open and the round's canon window is within 7 days. `live=1` drops the
+server cache TTL from 180 s to 25 s, so Numerai is not hit on every tick.
+
+When the first `canon_*` value (for example `canon_neutral_corr`) appears, the
+panel re-renders and toasts the metric; polling then stops, because the panel
+shows the print as it landed. If the boot fetch failed or was aborted, the
+panel retries every 15 s for up to five minutes before giving up.
+
+Round 1412's canon configs start at 2026-12-08 23:00 UTC, so that is when its
+canon values can first print.
+
 ## Round alerts
 
 The strip under the header shows the current round’s close countdown and turns
