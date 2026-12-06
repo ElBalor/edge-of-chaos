@@ -1,3 +1,6 @@
 fastapi==0.115.6
 uvicorn[standard]==0.34.0
 numerapi==3.1.1
+numpy==2.2.6
+pandas==2.3.3
+pyarrow==24.0.0
