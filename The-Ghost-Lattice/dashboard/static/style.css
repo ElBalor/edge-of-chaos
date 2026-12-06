@@ -120,11 +120,12 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   appearance: none; background: transparent; border: 0; cursor: pointer;
   display: flex; align-items: center; gap: 12px;
   padding: 7px 10px 7px 0; text-align: left;
-  color: var(--muted-2); transition: color 0.25s ease;
+  color: var(--muted); transition: color 0.25s ease;
+  text-shadow: 0 0 12px rgba(3, 5, 9, 0.95);
 }
 #rail button .idx {
   font-size: 8px; letter-spacing: 1px; width: 16px; text-align: right;
-  opacity: 0.7;
+  opacity: 0.45;
 }
 #rail button .lbl {
   font-size: 9px; letter-spacing: 2.4px; text-transform: uppercase;
@@ -355,6 +356,38 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 }
 #ticker b { color: var(--acid); font-weight: 500; }
 
+/* deadline strip */
+#deadline {
+  position: fixed; z-index: 8; top: 66px; left: 22px; right: 512px;
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 10px; border: 1px solid rgba(57, 255, 208, 0.28);
+  background: rgba(4, 8, 12, 0.88); backdrop-filter: blur(8px);
+  font-size: 8.5px; letter-spacing: 1.2px; text-transform: uppercase;
+  color: var(--muted); white-space: nowrap; overflow: hidden;
+}
+#deadline .dl-led {
+  width: 6px; height: 6px; border-radius: 50%; flex: none;
+  background: var(--acid); box-shadow: 0 0 9px var(--acid);
+  animation: pulse 2.2s infinite;
+}
+#deadline strong { color: var(--bone); font-weight: 500; }
+#deadline .dl-actions { margin-left: auto; display: flex; gap: 6px; flex: none; }
+.dl-btn {
+  appearance: none; cursor: pointer; border: 1px solid rgba(57, 255, 208, 0.35);
+  background: rgba(57, 255, 208, 0.07); color: var(--acid);
+  font-size: 7.5px; letter-spacing: 1.4px; text-transform: uppercase;
+  padding: 4px 8px;
+}
+.dl-btn.ghost { border-color: var(--line); background: transparent; color: var(--muted); }
+.dl-btn:hover { background: rgba(57, 255, 208, 0.14); }
+#deadline.urgent {
+  border-color: rgba(255, 45, 85, 0.55); background: rgba(24, 5, 10, 0.92);
+  color: #ffc2cc;
+}
+#deadline.urgent .dl-led { background: var(--blood); box-shadow: 0 0 10px var(--blood); }
+#deadline.closed { border-color: rgba(120, 160, 200, 0.25); }
+#deadline.closed .dl-led { background: var(--muted-2); box-shadow: none; animation: none; }
+
 /* tooltip */
 #tip {
   position: fixed; z-index: 20; pointer-events: none; opacity: 0;
@@ -424,6 +457,13 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 .link-list a:hover { color: var(--acid); border-color: var(--line); background: rgba(57, 255, 208, 0.04); }
 
 @media (max-width: 1100px) {
+  /* The sheet owns the lower half; the lattice gets the air above it. */
+  #stage { bottom: auto; height: 42dvh; }
+  #stage::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 90px;
+    background: linear-gradient(to bottom, transparent, var(--void));
+    pointer-events: none;
+  }
   #console { top: auto; bottom: 64px; left: 14px; right: 14px; width: auto; height: 58vh; }
   #readout { display: none; }
   #ticker { display: none; }
@@ -434,4 +474,53 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   .brand .tag { display: none; }
   #hud { padding: 10px 14px; }
   .chips .chip:nth-child(n+4) { display: none; }
+  #deadline { left: 12px; right: 12px; top: 60px; }
+}
+
+@media (max-width: 700px) {
+  #hud { padding: 8px 12px; gap: 10px; }
+  .brand { gap: 10px; }
+  .brand h1 { font-size: 12.5px; letter-spacing: 2.2px; }
+  .brand .sigil { width: 30px; height: 30px; }
+  .brand .sigil::after { inset: 11px; }
+  .chips { gap: 5px; }
+  .chips .chip { padding: 5px 7px; font-size: 7.5px; letter-spacing: 1px; }
+  .chips .chip:nth-child(2) { display: none; }
+  #deadline { top: 54px; padding: 5px 8px; font-size: 7.5px; gap: 7px; }
+  #deadline .dl-detail { display: none; }
+  #deadline .dl-actions { gap: 4px; }
+  .dl-btn { padding: 3px 6px; font-size: 7px; }
+  #console {
+    left: 8px; right: 8px; bottom: 58px;
+    height: 68dvh; max-height: calc(100dvh - 140px);
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+  }
+  .console-head { padding: 11px 14px 9px; }
+  .console-head h2 { font-size: 15px; letter-spacing: 1.8px; }
+  .console-head .eyebrow { font-size: 7px; letter-spacing: 2px; }
+  #c-body { padding: 12px 14px 22px; }
+  .stat-grid { gap: 6px; }
+  .stat { padding: 8px 9px; }
+  .stat .v { font-size: 18px; }
+  .split { grid-template-columns: 1fr; }
+  .lede { font-size: 10px; }
+  .tbl { font-size: 9px; }
+  .tbl th { font-size: 7px; padding: 4px; }
+  .tbl td { padding: 4px; }
+  #rail { width: calc(100% - 12px); justify-content: space-between; bottom: 6px; padding: 0 2px; }
+  #rail button { padding: 8px 4px; }
+  #rail button .lbl { font-size: 7px; letter-spacing: 0.8px; }
+  #rail button .dot { display: none; }
+  .scroll { max-height: 220px; }
+  .note { font-size: 9px; }
+  /* Keep transient toasts off the bottom sheet. */
+  #toast { bottom: auto; top: 96px; }
+}
+
+@media (max-width: 430px) {
+  .brand h1 { font-size: 11px; letter-spacing: 1.6px; }
+  .brand .sigil { width: 26px; height: 26px; }
+  #deadline { font-size: 7px; letter-spacing: 0.7px; }
+  #deadline #dl-notify { display: none; }
+  #rail button .lbl { font-size: 6.5px; letter-spacing: 0.4px; }
 }

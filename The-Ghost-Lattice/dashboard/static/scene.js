@@ -224,6 +224,19 @@ export function createDeck(container, hooks = {}) {
   }
 
   let roundSig = null;
+  let selectedRound = null;
+
+  function selectRound(number) {
+    selectedRound = number;
+    roundNodes.forEach((n) => {
+      const on = n.round.number === number;
+      n.mesh.material.emissiveIntensity = on ? 2.9 : (n.round.status === 'open' ? 2.2 : 1.1);
+      G.to(n.mesh.scale, {
+        x: on ? 1.8 : 1, y: on ? 1.8 : 1, z: on ? 1.8 : 1,
+        duration: 0.45, ease: 'power2.out', overwrite: true,
+      });
+    });
+  }
 
   function setRounds(rounds) {
     const nextSig = (rounds || []).slice(0, 14)
@@ -271,6 +284,7 @@ export function createDeck(container, hooks = {}) {
         x: 1, y: 1, z: 1, duration: 0.9, delay: 0.04 * i, ease: 'expo.out',
       });
     });
+    if (selectedRound != null) selectRound(selectedRound);
   }
 
   // ---------------------------------------------------------------- peers
@@ -278,6 +292,7 @@ export function createDeck(container, hooks = {}) {
   peerGroup.visible = false;
   scene.add(peerGroup);
   let peerMesh = null;
+  let peerLines = null;
   let peerData = [];
 
   function setPeers(peers) {
@@ -286,6 +301,12 @@ export function createDeck(container, hooks = {}) {
       peerMesh.geometry.dispose();
       peerMesh.material.dispose();
       peerMesh = null;
+    }
+    if (peerLines) {
+      peerGroup.remove(peerLines);
+      peerLines.geometry.dispose();
+      peerLines.material.dispose();
+      peerLines = null;
     }
     peerData = (peers || []).slice(0, 180);
     const n = peerData.length;
@@ -299,14 +320,16 @@ export function createDeck(container, hooks = {}) {
     const mesh = new THREE.InstancedMesh(geo, mat, n);
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
+    const anchor = new Float32Array(n * 6);
+
     peerData.forEach((p, i) => {
       const rad = 12 + ((i * 37) % 100) / 100 * 5.5;
       const phi = i * 2.399963229728653;
       const theta = Math.acos(1 - 2 * ((i + 0.5) / n));
-      dummy.position.set(
-        rad * Math.sin(theta) * Math.cos(phi),
-        rad * Math.cos(theta) * 0.72,
-        rad * Math.sin(theta) * Math.sin(phi));
+      const x = rad * Math.sin(theta) * Math.cos(phi);
+      const y = rad * Math.cos(theta) * 0.72;
+      const z = rad * Math.sin(theta) * Math.sin(phi);
+      dummy.position.set(x, y, z);
       const stake = Math.max(0, Math.min(1, Math.log10((p.stake || 0) + 1) / 3));
       dummy.scale.setScalar(0.6 + stake * 1.5);
       dummy.updateMatrix();
@@ -318,12 +341,30 @@ export function createDeck(container, hooks = {}) {
       else if (mmc > 0) color.setHex(COLORS.violet);
       else color.setHex(COLORS.blood);
       mesh.setColorAt(i, color);
+
+      // Filaments from the core's event horizon out to each peer: the swarm
+      // reads as a lattice instead of scattered confetti.
+      const len = Math.hypot(x, y, z) || 1;
+      anchor[i * 6] = (x / len) * 2.7;
+      anchor[i * 6 + 1] = (y / len) * 2.7;
+      anchor[i * 6 + 2] = (z / len) * 2.7;
+      anchor[i * 6 + 3] = x;
+      anchor[i * 6 + 4] = y;
+      anchor[i * 6 + 5] = z;
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.userData = { kind: 'peers' };
     peerGroup.add(mesh);
     peerMesh = mesh;
+
+    const lineGeo = new THREE.BufferGeometry();
+    lineGeo.setAttribute('position', new THREE.BufferAttribute(anchor, 3));
+    peerLines = new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({
+      color: 0x2f7f8a, transparent: true, opacity: 0.1,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    peerGroup.add(peerLines);
 
     peerGroup.scale.setScalar(0.01);
     G.to(peerGroup.scale, { x: 1, y: 1, z: 1, duration: 2.2, ease: 'expo.out' });
@@ -565,7 +606,7 @@ export function createDeck(container, hooks = {}) {
       n.mesh.rotation.x = t * 0.4;
       const bob = Math.sin(t * 1.1 + n.phase * 0.6) * 0.07;
       n.mesh.position.y += bob * 0.02;
-      if (n.round.status === 'open') {
+      if (n.round.status === 'open' && n.round.number !== selectedRound) {
         const s = 1 + Math.sin(t * 2.4) * 0.12;
         n.mesh.scale.setScalar(s);
       }
@@ -598,7 +639,7 @@ export function createDeck(container, hooks = {}) {
 
   return {
     setRounds, setPeers, setPredictions, focus, flash, shock,
-    setOrthogonality, resize,
+    setOrthogonality, resize, selectRound,
     clearPredictions,
     markSubmission(round) {
       const hit = roundNodes.find((n) => n.round.number === round);

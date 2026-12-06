@@ -1,64 +1,132 @@
-# Ghost-Lattice × Numerai telemetry
+# Ghost-Lattice × Numerai command deck
 
-A dark HUD that puts the model's evidence next to the live tournament: per-era
-correlation, rolling stability, block scores, the public leaderboard, the round
-clock, and the signal file actually exported. No keys are required — the
-Numerai round and leaderboard endpoints are public.
+A 3D telemetry deck for the Phantom model: round ledger, score canon,
+orthogonality gates, the live prediction file, the account, and a guarded
+uplink that can submit a CSV to Numerai. Dark, mobile-first, real data only.
 
 ```
 dashboard/
-  server.py          FastAPI service (6 endpoints, TTL-cached Numerai calls)
-  static/index.html  the dashboard (vanilla JS + canvas, no CDN, works offline)
-  requirements.txt   fastapi, uvicorn, numerapi
-  (../../render.yaml) one-click Render blueprint, kept at the repo root
+  server.py              FastAPI service + guarded upload/writer jobs
+  static/index.html      shell, import map, deadline strip
+  static/app.js          data binding, panels, charts, alerts, uplink
+  static/scene.js        Three.js core / round orbit / peers / signal cloud
+  static/style.css       dark tech-gothic layout, desktop + mobile
+  requirements.txt       fastapi, uvicorn, numerapi, numpy, pandas, pyarrow
+  (../../render.yaml)    Render blueprint at the repository root
 ```
+
+Three.js and GSAP load from CDNs; everything else is local.
 
 ## Run locally
 
 ```bash
 cd The-Ghost-Lattice/dashboard
 pip install -r requirements.txt
-uvicorn server:app --port 8080
-# open http://127.0.0.1:8080
+
+# optional: makes account panels and uploads work
+set -a; source ../Phantom/NMR-API-KEY.env; set +a
+
+uvicorn server:app --port 8090
+# http://127.0.0.1:8090
 ```
 
-The service reads artifacts from `../code`:
+Without the two Numerai variables the deck still works in **read-only** mode:
+rounds, score configs, daily scores, public leaderboard, submissions and the
+signal matrix are public. Account panels show the credential notice, and
+`POST /api/upload` / `POST /api/generate` return `403`.
 
-| Artifact | Used for |
-| --- | --- |
-| `numerai_retrain_results.json` (or `numerai_v6_eval_results.json`) | scores, blocks, per-era curve |
-| `submissions/*.csv` | current submission, signal stats, strongest names |
-| `numerapi` public API | round number/times, leaderboard |
+## Submitting from the deck
 
-Everything on screen is a real number from one of those two sources. If a
-source is missing the panel says so; nothing is placeholdered.
+**Yes — where the server holds the key.** The browser never receives
+`NUMERAI_SECRET_KEY`; it posts to the server, which validates the CSV
+(header, row count, unique tickers, finite signals in `[0,1]`, non-zero
+spread) and calls `numerapi.upload_predictions`.
+
+1. Open **Uplink** (`#uplink`).
+2. Pick a CSV from `Phantom/submissions/`.
+3. Confirm the transmission checkbox and press **transmit**.
+4. The newest submission for the round is the one that counts — re-uploading
+   the same file creates a second submission, not an update.
+
+`run writer` regenerates a CSV with `write_live_submission.py` and streams its
+log; tick “upload after validation” to submit in the same job. That path needs
+the Numerai data snapshots and the local `Phantom/` tree, so it is local-only.
+
+### Read-only vs upload on Render
+
+A public URL plus `NUMERAI_SECRET_KEY` means anyone who finds the page can
+submit for you. If you enable uploads on Render, also set
+`GL_UPLOAD_TOKEN`; the server then requires that value in the `X-Ghost-Key`
+header, which the Uplink panel sends from its **upload key** field.
 
 ## Deploy on Render
 
-`render.yaml` sits at the **repository root** (`Edge-Of-Chaos/render.yaml`), because
-Render only auto-detects the blueprint there; it sets `rootDir:
-The-Ghost-Lattice/dashboard`. On Render choose **New +** then **Blueprint**, pick
-the repo, and approve. Or by hand:
+Blueprint link:
 
-- **Build:** `pip install -r requirements.txt`
-- **Start:** `uvicorn server:app --host 0.0.0.0 --port $PORT`
-- **Health check:** `/api/health`
+```
+https://render.com/deploy?repo=https://github.com/ElBalor/edge-of-chaos
+```
 
-Optional environment variables:
+`render.yaml` lives at the repository root. Values to fill:
 
-| Variable | Effect |
+| Field | Value |
 | --- | --- |
-| `NUMERAI_USERNAME` | highlights our row on the leaderboard |
-| `NUMERAI_PUBLIC_ID`, `NUMERAI_SECRET_KEY` | enables private endpoints later |
-| `GL_CODE_DIR` | override where the results JSON / submissions live |
+| Blueprint / repo | `ElBalor/edge-of-chaos` |
+| Service name | `ghost-lattice-numerai` |
+| Root directory (from blueprint) | `The-Ghost-Lattice` |
+| Build command | `pip install -r dashboard/requirements.txt` |
+| Start command | `cd dashboard && uvicorn server:app --host 0.0.0.0 --port $PORT` |
+| Health check | `/api/health` |
+| Plan / region (from blueprint) | free / oregon |
 
-## Hosting the model itself
+Environment variables:
 
-The trained state is **284 KB** (`gate.pt` + `model.npz` + `model.json`), so the
-artifact is trivially hostable. Inference is heavier than the artifact: the
-forge runs through PyTorch, so a container needs roughly 300–400 MB resident.
-On Render that means the Starter instance (2 GB) rather than the 512 MB free
-tier; the free tier will OOM while featurising a live round.
+| Variable | Value | Needed for |
+| --- | --- | --- |
+| `PYTHON_VERSION` | `3.11.9` | pinned |
+| `NUMERAI_USERNAME` | `starlabxai` | our row on the leaderboard |
+| `NUMERAI_MODEL_ID` | `cfcff807-6e50-440e-be50-74b52758054c` | score + submission mapping |
+| `NUMERAI_PUBLIC_ID` | from your Numerai API key | account panels, uploads |
+| `NUMERAI_SECRET_KEY` | from your Numerai API key | account panels, uploads |
+| `GL_UPLOAD_TOKEN` | any long random string | gates uploads on a public URL |
 
-Numerai does not host custom inference services. The model runs where we run
-it, and the dashboard is the window into it.
+`NUMERAI_PUBLIC_ID`, `NUMERAI_SECRET_KEY` and `GL_UPLOAD_TOKEN` are marked
+`sync: false` in `render.yaml`: Render prompts for them during Blueprint
+creation and does not store them in git. You do **not** need a key just to
+view rounds, scores, peers or predictions.
+
+### What Render cannot show
+
+`data/Numerai/` is gitignored, so the deployed instance has no live feature
+snapshot. The signal table, histogram and per-feature exposures report
+“feature join unavailable”; the 3D signal cloud needs `scatter`, so it is
+skipped. Rounds, scores, orthogonality references, peers, account and uploads
+are unaffected.
+
+## Round alerts
+
+The strip under the header shows the current round’s close countdown and turns
+red inside six hours. **enable alerts** asks for browser notification
+permission and fires at 24 h, 6 h and 1 h before close, once per round.
+
+This is a browser notification with the tab open — there is no email, SMS or
+service-worker push, so a closed tab receives nothing.
+
+## Layout
+
+Desktop: 3D stage with a persistent metric readout and a right-hand console.
+≤1100 px: the console becomes a bottom sheet and the rail moves to the bottom.
+≤700 px: header chips compress, the console fills `100dvh` minus the header and
+rail, stat grids stay two-up, and tables/buttons reflow.
+
+## API
+
+Public: `/api/config`, `/api/health`, `/api/model`, `/api/round`,
+`/api/rounds`, `/api/leaderboard`, `/api/predictions`, `/api/submissions`,
+`/api/signal`.
+
+Authenticated: `/api/overview`, `/api/scores`, `/api/score-series`,
+`/api/orthogonality` (partly public), `POST /api/upload`,
+`POST /api/generate`, `/api/jobs/{id}`.
+
+Credentials are read from the environment only; no endpoint echoes them.

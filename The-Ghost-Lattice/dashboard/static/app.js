@@ -383,8 +383,11 @@ async function loadRest() {
 
 /* ------------------------------------------------------------------ HUD */
 function renderHUD() {
+  // A transient account failure must not blank the round the ledger already
+  // knows about.
   const round = state.overview?.round;
-  $('#chip-round').textContent = round?.round ?? '--';
+  const roundNo = round?.round ?? state.rounds?.current ?? state.round;
+  $('#chip-round').textContent = roundNo ?? '--';
   const auth = state.config?.authenticated;
   const led = $('#led-link');
   led.className = 'led ' + (auth ? 'on' : 'warn');
@@ -398,6 +401,7 @@ function renderHUD() {
       ` · predictions close ${esc(when(r.close_time))} · resolves ${esc(when(r.resolve_time, false))}`;
   }
   tick();
+  renderDeadline();
 }
 
 function tick() {
@@ -407,11 +411,96 @@ function tick() {
   const round = state.overview?.round;
   if (el && round?.seconds_to_close != null) {
     const s = Math.max(0, round.seconds_to_close - (Date.now() - state.bootAt) / 1000);
-    const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+    const d = Math.floor(s / 86400);
+    const hh = String(Math.floor((s % 86400) / 3600)).padStart(2, '0');
     const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
     const ss = String(Math.floor(s % 60)).padStart(2, '0');
-    el.textContent = s > 0 ? `${hh}:${mm}:${ss}` : 'CLOSED';
+    el.textContent = s <= 0
+      ? 'CLOSED'
+      : d > 0 ? `${d}d ${hh}h`
+      : s > 3600 ? `${hh}:${mm}:${ss}`
+      : `${mm}:${ss}`;
   }
+}
+
+/* ------------------------------------------------------------ deadlines */
+function closeTarget() {
+  const rounds = state.rounds?.rounds || [];
+  const r = rounds.find((x) => x.number === state.round) || rounds[0];
+  if (!r?.close_time) return null;
+  return { r, ms: new Date(r.close_time).getTime() - Date.now() };
+}
+
+function humanLeft(ms) {
+  const totalH = Math.floor(ms / 3600000);
+  const d = Math.floor(totalH / 24);
+  if (d > 0) return `${d}d ${totalH % 24}h`;
+  const h = Math.floor(ms / 3600000);
+  if (h > 0) return `${h}h ${Math.floor((ms % 3600000) / 60000)}m`;
+  return `${Math.max(1, Math.floor(ms / 60000))}m`;
+}
+
+function alertsEnabled() {
+  return 'Notification' in window
+    && Notification.permission === 'granted'
+    && localStorage.getItem('gl-alerts') === '1';
+}
+
+async function toggleAlerts() {
+  if (!('Notification' in window)) {
+    toast('this browser has no notification API', true);
+    return;
+  }
+  if (Notification.permission === 'denied') {
+    toast('notifications are blocked in browser settings', true);
+    return;
+  }
+  const permission = Notification.permission === 'granted'
+    ? 'granted' : await Notification.requestPermission();
+  const on = permission === 'granted' && !alertsEnabled();
+  localStorage.setItem('gl-alerts', on ? '1' : '0');
+  renderDeadline();
+  toast(on ? 'deadline alerts armed for this browser' : 'deadline alerts off', !on && permission !== 'granted');
+}
+
+function maybeAlert() {
+  const c = closeTarget();
+  if (!c || c.r.status !== 'open' || c.ms <= 0 || !alertsEnabled()) return;
+  for (const hours of [24, 6, 1]) {
+    if (c.ms > hours * 3600000) continue;
+    const key = `gl-alert:${c.r.number}:${hours}`;
+    if (localStorage.getItem(key)) continue;
+    localStorage.setItem(key, '1');
+    try {
+      new Notification(`Round ${c.r.number} closes in ${hours}h`, {
+        body: 'Ghost-Lattice deck · open Uplink to submit predictions.',
+        tag: key,
+      });
+    } catch { /* notification can fail silently */ }
+    toast(`round ${c.r.number} closes in ${hours}h — submit in Uplink`, true);
+  }
+}
+
+function renderDeadline() {
+  const el = $('#deadline');
+  if (!el) return;
+  const c = closeTarget();
+  if (!c) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  const { r, ms } = c;
+  const open = r.status === 'open' && ms > 0;
+  el.classList.toggle('closed', !open);
+  el.classList.toggle('urgent', open && ms < 6 * 3600000);
+  const text = $('#dl-text');
+  if (open) {
+    text.innerHTML = `<strong>ROUND ${r.number}</strong> closes in ${humanLeft(ms)}` +
+      `<span class="dl-detail"> · submit before ${esc(when(r.close_time))}</span>`;
+  } else {
+    text.innerHTML = `<strong>ROUND ${r.number}</strong> submissions closed` +
+      (r.resolve_time ? ` · resolves ${esc(when(r.resolve_time, false))}` : '');
+  }
+  const btn = $('#dl-notify');
+  if (btn) btn.textContent = alertsEnabled() ? 'alerts on' : 'enable alerts';
 }
 
 function renderReadout() {
@@ -469,6 +558,9 @@ function openSection(key, opts = {}) {
   }
   if (key === 'predictions' && state.preds?.scatter) {
     state.deck?.setPredictions(state.preds);
+  }
+  if (key === 'rounds' && state.selectedRound != null) {
+    state.deck?.selectRound(state.selectedRound);
   }
   state.deck?.focus(key);
   $('#c-body').scrollTop = 0;
@@ -820,10 +912,16 @@ const RENDERERS = {
           color: palette[i % palette.length],
           width: 1.5,
         }));
-        lineChart($('#score-series'), series, {
+        const points = Math.max(...names.map((n) => (d.series[n] || []).length), 0);
+        lineChart($('#score-series'), series.map((s) => ({ ...s, dots: points <= 2 })), {
           height: 170,
           labels: (d.series[names[0]] || []).map((p) => 'd' + (p.day ?? '?')),
         });
+        if (points <= 1) {
+          const host = $('#score-series')?.parentElement;
+          if (host) host.insertAdjacentHTML('beforeend',
+            `<div class="hint">${names.length} metric(s) printed on day 1. The trajectory appears on the next scoring day (${esc(when(d.score_time))}).</div>`);
+        }
         $('#score-legend').innerHTML = names.slice(0, 5).map((n, i) =>
           `<span><i style="background:${palette[i % palette.length]}"></i>${esc(n)}</span>`).join('');
       },
@@ -908,10 +1006,17 @@ const RENDERERS = {
     if (o.error) return { html: `<div class="note bad">${esc(o.error)}</div>` };
     const acct = o.account;
     if (!acct) {
-      return { html: `<div class="note warn">No credentials on this deployment.
-        Account data stays hidden until <b>NUMERAI_PUBLIC_ID</b> and
-        <b>NUMERAI_SECRET_KEY</b> are present. Public round, leaderboard and
-        prediction panels still work.</div>` };
+      const auth = o.authenticated ?? state.config?.authenticated;
+      const err = o.errors?.account;
+      return {
+        html: auth
+          ? `<div class="note bad"><b>Account query failed.</b> ${esc(err || 'Numerai did not answer')}.
+             Credentials are present; this is a transient API failure, not a read-only deployment.</div>`
+          : `<div class="note warn">No credentials on this deployment.
+             Account data stays hidden until <b>NUMERAI_PUBLIC_ID</b> and
+             <b>NUMERAI_SECRET_KEY</b> are present. Public round, leaderboard and
+             prediction panels still work.</div>`,
+      };
     }
     const row = o.account_row || {};
     const models = acct.models || [];
@@ -991,6 +1096,9 @@ const RENDERERS = {
       ${auth ? '' : `<div class="note warn">This deployment is read-only.
         Numerai credentials are not present, so uploads are refused server-side.
         Public data panels still work.</div>`}
+      ${state.config?.upload_token_required
+        ? `<div class="note warn">This deployment also requires the upload key
+           (<b>X-Ghost-Key</b>). Enter it below before transmitting.</div>` : ''}
 
       <div class="block">
         <h3>transmit existing signal <em>validated CSV</em></h3>
@@ -1001,6 +1109,11 @@ const RENDERERS = {
         <div class="field">
           <label>data datestamp</label>
           <input class="input" id="up-datestamp" placeholder="auto from meta (e.g. 20261204)">
+        </div>
+        <div class="field">
+          <label>upload key <span class="dim">only if GL_UPLOAD_TOKEN is set</span></label>
+          <input class="input" id="up-token" type="password" autocomplete="off"
+                 placeholder="X-Ghost-Key">
         </div>
         <label class="check" style="margin-bottom:10px">
           <input type="checkbox" id="up-confirm">
@@ -1053,9 +1166,11 @@ const RENDERERS = {
           const body = { file: $('#up-file').value };
           const ds = $('#up-datestamp').value.trim();
           if (ds) body.data_datestamp = Number(ds);
+          const token = $('#up-token')?.value.trim();
+          const headers = token ? { 'X-Ghost-Key': token } : {};
           result.innerHTML = '<div class="hint">transmitting…</div>';
           try {
-            const out = await postJSON('/api/upload', body);
+            const out = await postJSON('/api/upload', body, headers);
             result.innerHTML = `<div class="note"><b>submission ${esc(out.submission_id)}</b><br>
               ${esc(out.file)} · ${out.checks.rows} rows · datestamp ${esc(out.data_datestamp ?? 'auto')}</div>`;
             toast('submission accepted · ' + out.submission_id.slice(0, 8));
@@ -1077,8 +1192,10 @@ const RENDERERS = {
           const rows = $('#gen-rows').value.trim();
           if (alpha) body.alpha = Number(alpha);
           if (rows) body.rows = Number(rows);
+          const token = $('#up-token')?.value.trim();
           try {
-            const out = await postJSON('/api/generate', body);
+            const out = await postJSON('/api/generate', body,
+              token ? { 'X-Ghost-Key': token } : {});
             pollJob(out.job_id);
           } catch (err) {
             log.textContent += 'FAILED: ' + err.message;
@@ -1330,6 +1447,11 @@ async function main() {
     const key = window.location.hash.slice(1);
     if (SECTIONS[key] && key !== state.section) openSection(key);
   });
+
+  $('#dl-go')?.addEventListener('click', () => openSection('uplink'));
+  $('#dl-notify')?.addEventListener('click', toggleAlerts);
+  renderDeadline();
+  setInterval(() => { renderDeadline(); maybeAlert(); }, 30000);
 
   setInterval(tick, 1000);
   setInterval(refreshSilent, 60000);

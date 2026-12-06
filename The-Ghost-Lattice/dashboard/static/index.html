@@ -46,6 +46,15 @@
   </div>
 </header>
 
+<div id="deadline" class="hidden" role="status" aria-live="polite">
+  <span class="dl-led" id="dl-led"></span>
+  <span id="dl-text">awaiting round</span>
+  <span class="dl-actions">
+    <button id="dl-go" class="dl-btn">open uplink</button>
+    <button id="dl-notify" class="dl-btn ghost">enable alerts</button>
+  </span>
+</div>
+
 <nav id="rail" aria-label="Deck sectors"></nav>
 
 <main id="console" aria-live="polite">

@@ -20,3 +20,14 @@ services:
       # every endpoint it touches is public.
       - key: NUMERAI_MODEL_ID
         value: cfcff807-6e50-440e-be50-74b52758054c
+      # Optional. Leave unset for a read-only public deck; set both to enable
+      # account panels and uploads. `sync: false` makes Render prompt for the
+      # value at deploy time instead of storing it in this repository.
+      - key: NUMERAI_PUBLIC_ID
+        sync: false
+      - key: NUMERAI_SECRET_KEY
+        sync: false
+      # Strongly recommended if the secret is set on a public URL: browsers
+      # must then send this value as X-Ghost-Key to upload.
+      - key: GL_UPLOAD_TOKEN
+        sync: false
