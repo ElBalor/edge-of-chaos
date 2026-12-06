@@ -116,8 +116,9 @@ service-worker push, so a closed tab receives nothing.
 
 Desktop: 3D stage with a persistent metric readout and a right-hand console.
 ≤1100 px: the console becomes a bottom sheet and the rail moves to the bottom.
-≤700 px: header chips compress, the console fills `100dvh` minus the header and
-rail, stat grids stay two-up, and tables/buttons reflow.
+≤700 px: header chips compress, the 3D stage keeps the top `42dvh`, the console
+becomes a `68dvh` bottom sheet above the rail, stat grids stay two-up, and
+tables/buttons reflow.
 
 ## API
 
