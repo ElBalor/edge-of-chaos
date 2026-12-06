@@ -98,10 +98,25 @@ view rounds, scores, peers or predictions.
 ### What Render cannot show
 
 `data/Numerai/` is gitignored, so the deployed instance has no live feature
-snapshot. The signal table, histogram and per-feature exposures report
-“feature join unavailable”; the 3D signal cloud needs `scatter`, so it is
-skipped. Rounds, scores, orthogonality references, peers, account and uploads
-are unaffected.
+matrix. Feature exposures are therefore served from the committed
+`dashboard/data/live_feature_snapshot.json` (see below). The 3D signal cloud
+needs raw feature values, so its projection is skipped; the signal table,
+histogram, rounds, scores, orthogonality, peers, account and uploads are
+unaffected.
+
+### Feature exposure snapshot
+
+```bash
+python live_feature_snapshot.py --force
+# writes data/live_feature_snapshot.json
+```
+
+For every archived submission it correlates the signal with the current
+`live.parquet` feature matrix and keeps the top 16 absolute loadings. The file
+is ~7 KB for three submissions, so it is committed. `/api/predictions` prefers
+a live join when `live.parquet` exists and otherwise falls back to this
+snapshot, marking `exposure_source: "snapshot"`. Rebuild it after each upload;
+older rounds without an entry simply show “feature join unavailable”.
 
 ## Validation-era orthogonality
 

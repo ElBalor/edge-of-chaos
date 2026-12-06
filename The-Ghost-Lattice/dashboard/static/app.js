@@ -782,7 +782,9 @@ const RENDERERS = {
         <div class="legend"><span><i style="background:#39ffd0"></i>positive loading</span>
           <span><i style="background:#ff2d55"></i>negative loading</span></div>
         <div class="hint">Pearson correlation between the submitted signal and each
-          live feature. This is an exposure map, not a guarantee of returns.</div>
+          live feature.${p.exposure_source === 'snapshot'
+            ? ' Values come from the archived exposure snapshot shipped with the deck, not a live join.'
+            : ''} This is an exposure map, not a guarantee of returns.</div>
         <div class="btn-row" style="margin-top:8px">
           <button class="btn ghost" id="btn-project">project into space</button>
         </div>

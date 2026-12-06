@@ -1,0 +1,275 @@
+{
+  "generated_at": "2026-12-06T09:12:06.024806+00:00",
+  "snapshot": {
+    "file": "live.parquet",
+    "features": 1039,
+    "tickers": 7023
+  },
+  "method": "Pearson correlation between each archived submission's signal and the live feature matrix, top 16 by absolute loading. Computed once; not recomputed on the server.",
+  "files": {
+    "live_round1412.csv": {
+      "round": "1412",
+      "tickers": 7022,
+      "rows": 7009,
+      "loadings": [
+        {
+          "feature": "feature_endurance_13",
+          "corr": -0.46019,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_endurance_16",
+          "corr": -0.34741,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_endurance_14",
+          "corr": -0.32262,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_intelligence_19",
+          "corr": 0.31818,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_endurance_15",
+          "corr": -0.31325,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_volatility_factor",
+          "corr": 0.30086,
+          "coverage": 0.986
+        },
+        {
+          "feature": "feature_intelligence_28",
+          "corr": 0.30039,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_constitution_334",
+          "corr": 0.29155,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_intelligence_52",
+          "corr": 0.2869,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_intelligence_40",
+          "corr": 0.28615,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_intelligence_31",
+          "corr": 0.28205,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_intelligence_43",
+          "corr": 0.27868,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_intelligence_20",
+          "corr": 0.2785,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_constitution_244",
+          "corr": 0.27367,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_intelligence_55",
+          "corr": 0.26517,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_intelligence_21",
+          "corr": 0.26052,
+          "coverage": 1.0
+        }
+      ],
+      "note": "1039 live features \u00b7 7,009 matched tickers \u00b7 archived snapshot"
+    },
+    "live_round1414.csv": {
+      "round": "1414",
+      "tickers": 7023,
+      "rows": 7023,
+      "loadings": [
+        {
+          "feature": "feature_endurance_13",
+          "corr": -0.4634,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_endurance_16",
+          "corr": -0.34645,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_endurance_14",
+          "corr": -0.32449,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_intelligence_19",
+          "corr": 0.31927,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_endurance_15",
+          "corr": -0.31542,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_volatility_factor",
+          "corr": 0.30657,
+          "coverage": 0.986
+        },
+        {
+          "feature": "feature_intelligence_28",
+          "corr": 0.30513,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_intelligence_52",
+          "corr": 0.29143,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_constitution_334",
+          "corr": 0.28972,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_intelligence_40",
+          "corr": 0.28866,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_intelligence_31",
+          "corr": 0.28659,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_intelligence_43",
+          "corr": 0.27997,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_intelligence_20",
+          "corr": 0.27965,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_constitution_244",
+          "corr": 0.27056,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_intelligence_55",
+          "corr": 0.26982,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_intelligence_21",
+          "corr": 0.26192,
+          "coverage": 1.0
+        }
+      ],
+      "note": "1039 live features \u00b7 7,023 matched tickers \u00b7 archived snapshot"
+    },
+    "phantom_round1409.csv": {
+      "round": "1409",
+      "tickers": 7055,
+      "rows": 6991,
+      "loadings": [
+        {
+          "feature": "feature_strength_71",
+          "corr": 0.33047,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_dexterity_14",
+          "corr": 0.30742,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_strength_72",
+          "corr": 0.30545,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_strength_70",
+          "corr": 0.30331,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_dexterity_13",
+          "corr": 0.2782,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_dexterity_15",
+          "corr": 0.26405,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_endurance_7",
+          "corr": 0.26005,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_endurance_10",
+          "corr": 0.2546,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_endurance_4",
+          "corr": 0.24534,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_adv_20d_factor",
+          "corr": 0.24517,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_market_cap_factor",
+          "corr": 0.23517,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_endurance_11",
+          "corr": 0.23263,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_endurance_8",
+          "corr": 0.22927,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_endurance_12",
+          "corr": 0.22355,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_endurance_5",
+          "corr": 0.22138,
+          "coverage": 1.0
+        },
+        {
+          "feature": "feature_dexterity_11",
+          "corr": 0.21766,
+          "coverage": 1.0
+        }
+      ],
+      "note": "1039 live features \u00b7 6,991 matched tickers \u00b7 archived snapshot"
+    }
+  }
+}

@@ -70,6 +70,7 @@ DATA_ROOT = Path(os.environ.get(
     "GL_DATA_DIR", APP_DIR.parents[1] / "data" / "Numerai" / "v6.0"))
 
 VAL_ORTHO = APP_DIR / "data" / "validation_orthogonality.json"
+FEATURE_SNAPSHOT = APP_DIR / "data" / "live_feature_snapshot.json"
 
 USERNAME = os.environ.get("NUMERAI_USERNAME", "starlabxai").strip()
 MODEL_ID = os.environ.get(
@@ -872,6 +873,17 @@ def _feature_frame(tickers: List[str]):
     return features, X, numeric
 
 
+def _snapshot_loadings(path: Path) -> Optional[Dict[str, Any]]:
+    """Archived exposure loadings for a submission, shipped with the deck."""
+    if not FEATURE_SNAPSHOT.exists():
+        return None
+    try:
+        data = json.loads(FEATURE_SNAPSHOT.read_text(encoding="utf-8"))
+        return data.get("files", {}).get(path.name)
+    except Exception:
+        return None
+
+
 def _predictions_payload(file: Optional[str]) -> Dict[str, Any]:
     path = _resolve_submission(file)
     if path is None:
@@ -910,6 +922,7 @@ def _predictions_payload(file: Optional[str]) -> Dict[str, Any]:
     loadings: List[Dict[str, Any]] = []
     scatter = None
     feature_note = None
+    exposure_source = None
     try:
         features, X, frame = _feature_frame(tickers)
         if features is not None and X is not None:
@@ -968,6 +981,16 @@ def _predictions_payload(file: Optional[str]) -> Dict[str, Any]:
     except Exception as exc:
         feature_note = f"feature join unavailable: {str(exc)[:180]}"
 
+    # Deployed instances have no live parquet; use the shipped snapshot.
+    if not loadings:
+        archived = _snapshot_loadings(path)
+        if archived:
+            loadings = archived.get("loadings") or []
+            feature_note = archived.get("note")
+            exposure_source = "snapshot"
+    elif loadings:
+        exposure_source = "live"
+
     # Similarity to the round's example predictions, if we have them.
     example_corr = None
     example_path = DATA_ROOT / "live_example_preds.csv"
@@ -1010,6 +1033,7 @@ def _predictions_payload(file: Optional[str]) -> Dict[str, Any]:
                    for i in bottom_idx],
         "loadings": loadings,
         "feature_note": feature_note,
+        "exposure_source": exposure_source,
         "scatter": scatter,
         "meta": (json.loads((path.with_name(path.stem + "_meta.json")).read_text(
             encoding="utf-8")) if path.with_name(path.stem + "_meta.json").exists() else {}),
