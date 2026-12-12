@@ -1,0 +1,2 @@
+# Shim for Render builds that run with rootDir = The-Ghost-Lattice.
+-r dashboard/requirements.txt

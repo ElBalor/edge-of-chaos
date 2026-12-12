@@ -95,6 +95,24 @@ Environment variables:
 creation and does not store them in git. You do **not** need a key just to
 view rounds, scores, peers or predictions.
 
+### Keeping the free instance awake
+
+Free plans spin down after ~15 minutes with no traffic, and the next visitor
+waits 30-60 s for a cold boot (sometimes it just looks down). `.github/workflows/keep-alive.yml`
+pings `https://edge-of-chaos.onrender.com/api/health` every 5 minutes, which is
+GitHub's minimum schedule granularity. One free service is ~730 hours/month and
+the free allowance is 750, so a single always-warm deck fits; a second free
+service would not.
+
+If the service is renamed, change `SITE` in that workflow. GitHub disables
+scheduled workflows after 60 days with no repository activity, so any commit
+re-enables the loop.
+
+Render only runs a service that built successfully. If the build log shows
+`Could not open requirements file`, the service is configured without a root
+directory; the shims at `requirements.txt` and `The-Ghost-Lattice/requirements.txt`
+make that default command resolve to the dashboard's dependency list.
+
 ### What Render cannot show
 
 `data/Numerai/` is gitignored, so the deployed instance has no live feature

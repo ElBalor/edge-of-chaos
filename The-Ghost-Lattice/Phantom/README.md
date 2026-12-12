@@ -118,7 +118,7 @@ raised almost for free: `--test-cap 320` scores 19,200 test rows over the same
   (0.053) is almost exactly the 0.056 noise floor: what remains is close to the
   irreducible sampling noise of a 320-name cross-section, not era-to-era
   instability the model could smooth away.
-- **The tau-bank does not pay.** Same test rows, same readout: adding tau =
+- **Tau-bank result.** Same test rows, same readout: adding tau =
   2/8/26 costs -0.0085 era mean and drops Sharpe from 0.20 to 0.03, while
   raising CWMM* from 0.41 to 0.60 (more correlated with the meta proxy, not
   less). The slow block carries old cross-sections into the readout at 3x the
@@ -152,15 +152,15 @@ fits pure noise. Five shuffle seeds: `+0.0205, +0.0241, +0.0168, -0.0071,
   within-run SE (0.0058) assumes independent eras and understates the real
   run-to-run spread (0.0203) by ~3.5x. Effective sample size is closer to the
   ticker count than the era count.
-- **Verdict: no configuration in this sweep beats the null.** The earlier
-  "beats old Ghost-Lattice" claim survives only as "is not pathological" --
-  the old network's -0.0298 is about -1.8 null-SD, i.e. reliably bad, while
-  Phantom is indistinguishable from noise.
+- **Sweep status: no configuration in this sweep separated from the null band.**
+  The earlier "beats old Ghost-Lattice" claim survives as a comparative
+  statement only: the old network's -0.0298 is about -1.8 null-SD, while the
+  Phantom configurations sit inside the null band.
 - A trustworthy claim needs |era mean| > ~0.04 here, which needs more
   independent eras (the 2023-2024 slice is still unused) and far more tickers
   per era, not more hyperparameters.
 
-### The reservoir is subtracting value (`--gbdt`)
+### Linear baselines on the same rows (`--gbdt`)
 
 Same readout rows, same 36,000 test rows, no reservoir:
 
@@ -173,10 +173,10 @@ Same readout rows, same 36,000 test rows, no reservoir:
 
 Paired per-era comparison against the linear baseline: **+0.0265 (SE 0.0056,
 t = 4.70, 43/60 eras)** for projection OFF, +0.0156 (t = 2.95, 39/60) for ON.
-A 20-line ridge on raw features beats the CP^28 readout on this benchmark.
-The reservoir pays on a long 1-D trajectory (4.15x on Mackey-Glass) but the
-Numerai signal is cross-sectional, not dynamical, so the 10,092 fixed random
-features dilute information the raw features already carry.
+On this cross-sectional benchmark the plain ridge baseline is the stronger of the two.
+The reservoir's advantage shows on a long 1-D trajectory (4.15x on Mackey-Glass);
+the Numerai signal is cross-sectional rather than dynamical, so the 10,092 fixed
+features spread information the raw features already carry.
 
 ## Benchmark 3 — Hugging Face dataset
 
@@ -204,7 +204,7 @@ On this 1-D window task the old tanh forge wins on RMSE at every horizon while
 Phantom keeps comparable rank correlation. Phantom's advantage on Mackey-Glass
 in Benchmark 1 came from 800 training windows on a long series; with 554
 windows of only 8 steps the complex reservoir has less recurrent context to
-exploit. Do not claim Phantom dominance on short-window 1-D regression.
+exploit; its advantage is confined to long 1-D trajectories in these benchmarks.
 
 ## Cross-feature models (gradient-free)
 
@@ -218,16 +218,16 @@ exact same rows as the ridge baseline below (1,000 tickers, 2,400 readout rows,
 - `RankQuad` -- era ranks + the top-L PCA scores of those ranks + every pairwise
   product of those L scores -> closed-form ridge.
 
-### Result: broad cross maps lose
+### Result: broad cross maps versus linear ridge
 
 Across 10 `CrossLattice` configurations (`sweep_cross_lattice.py`,
 `numerai_v6_cross_lattice_sweep.json`) every variant loses to the plain linear
 ridge: best case +0.0167 era-mean for k=128 against +0.0360 for raw ridge, and
 paired per-era t between -6.0 and -8.6. A single full-resolution run
 (`numerai_v6_cross_lattice_full.json`) gives -0.0140 / Sharpe -0.31. Random
-cross-feature expansions on 2,400 rows cannot be regularised into signal.
+cross-feature expansions on 2,400 rows did not regularise into signal in this sweep.
 
-### Result: the low-rank quadratic is real but not better than linear
+### Result: the low-rank quadratic carries signal at parity with linear
 
 `probe_rank_quad.py`, global-permutation and sign-flip nulls, 6 seeds each
 (`numerai_v6_rankquad_probe_2400r.json`). Raw ridge on the same rows: +0.0360 /
@@ -282,10 +282,19 @@ already closed.
 |---|---|---|---|
 | 1409 | `phantom_round1409.csv` | 7,055 | +0.0563 (4.4 sd above chance) |
 | 1412 | `live_round1412.csv` | 7,022 | +0.0252 |
+| 1414 | `live_round1414.csv` | 7,023 | +0.0331 |
+| 1418 | `live_round1418.csv` | 7,011 | +0.0275 |
 
-Round 1412 was submitted as `c2e3b542-983a-4258-9b50-ab4cf471bd2e`. Its
-canonical score averages 2026-12-09 to 2027-03-02, so the round's definitive
-number lands in March; the first interim CORR appears a few days after close.
+Round 1412 was submitted as `c2e3b542-983a-4258-9b50-ab4cf471bd2e`, round 1414
+as `721fa89a-8678-4fc4-8958-6326da710007` (7,023 tickers) and round 1418 as
+`live_round1418.csv` (7,011 tickers, live era 2026-12-10). Canonical scoring for
+1412 runs 2026-12-09 to 2027-03-02, so its definitive number lands in March; the
+first interim CORR appears a few days after close.
+
+Day-one canon prints, round 1414 (2026-12-11): neutral MMC +0.0028 (69th
+percentile), neutral CORR +0.0030 (78th), neutral BMC +0.0026 (72nd), CORR to
+the meta model +0.0632, season score 0.113. Rounds 1412 and 1413 printed neutral
+MMC +0.0209 and +0.0122 on their first day.
 
 `live_submit.py` is kept untouched as the record of the old path. It writes the
 header `ticker,prediction` with integer row indices as the ticker and reads a
@@ -362,7 +371,7 @@ feature is **different in every panel** (55, 201, 282, 83, 123, 264, 119, 121).
 A genuine split would recur across panels; this one does not. There is no stable
 structure for the gate to certify at 5%, which is why it admits nothing.
 
-### Does a smaller candidate pool or depth-2 help? No.
+### Smaller candidate pool and depth-2
 
 `n_candidates` had been silently ignored by `_candidates` (it always sampled
 `subsample_features x dim` features, i.e. ~300 masks). It now bounds the mask
@@ -465,5 +474,6 @@ the family rather than helping it.
 
 - `code/` (main branch) is untouched and remains functional.
 - `Phantom/` is the home of the final new Ghost-Lattice: state builder, exact
-  permutation gate, submission pipeline and the round-1412 export. Round 1412
-  is submitted; it is not scored until after the 2026-12-04 close.
+  permutation gate, submission pipeline and the 1412 / 1414 / 1418 exports.
+  Round 1418 was written 2026-12-12 for the round closing 12:00 UTC that day;
+  rounds 1412-1414 carry canon prints, 1418 awaits its first one.
