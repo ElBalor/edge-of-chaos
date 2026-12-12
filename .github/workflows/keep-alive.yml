@@ -11,6 +11,12 @@ name: keep-alive
 on:
   schedule:
     - cron: "*/5 * * * *"
+  # A push touching this file runs it once immediately, which is how the loop
+  # is verified instead of waiting for the first scheduled tick.
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/keep-alive.yml"
   workflow_dispatch:
 
 concurrency:
