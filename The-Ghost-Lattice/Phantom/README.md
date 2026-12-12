@@ -252,6 +252,51 @@ The reservoir's advantage shows on a long 1-D trajectory (4.15x on Mackey-Glass)
 the Numerai signal is cross-sectional rather than dynamical, so the 10,092 fixed
 features spread information the raw features already carry.
 
+## Multi-target holdout: the distribution, not one window
+
+`backtest_targets.py` fixes one split, builds the forge once, and then fits the
+same closed-form readout against **every v6.0 target**. Same rows, same
+features, same alpha — only the label changes, because a readout that carries
+signal should not depend on which 60-day target it was asked to predict.
+
+Protocol: `validation_current_multi.parquet`, eras 2022-01-01 to 2025-06-30 for
+the fit, every later era scored (2025-07-04 to 2026-08-21, 60 eras), 24 tickers
+per era, 5,808 rows, 33,060 forge features, alpha fixed at **1000** (the live
+setting, so nothing is selected on the holdout).
+
+| target | era mean | era SD | t | hit rate |
+|---|---|---|---|---|
+| `target_colleen_60` | **+0.0525** | 0.2099 | +1.94 | 60% |
+| `target_camille_60` | +0.0516 | 0.2375 | +1.68 | 60% |
+| `target_factor_feat_neutral_60` | +0.0402 | 0.2234 | +1.39 | 62% |
+| `target_eleven_60` | +0.0396 | 0.1926 | +1.59 | 65% |
+| `target_jean_60` | +0.0382 | 0.2039 | +1.45 | 60% |
+| `target_alexandra_60` | +0.0340 | 0.2183 | +1.20 | 52% |
+| `target_factor_neutral_60` | +0.0297 | 0.2269 | +1.01 | 53% |
+| `target_sydney_60` | +0.0180 | 0.2108 | +0.66 | 55% |
+| `target` (raw) | +0.0154 | 0.2403 | +0.50 | 55% |
+| `target_jupiter_60` | +0.0154 | 0.2403 | +0.50 | 55% |
+| `target_irina_60` | +0.0093 | 0.2371 | +0.30 | 50% |
+
+Distribution: **11 of 11 targets positive**, mean of means **+0.0313**, median
++0.0340, spread across targets 0.0150, mean Sharpe +0.14. `target` and
+`target_jupiter_60` are identical rows, so the family is 10 distinct labels.
+
+How to read it: the sign is consistent across every label, which is what a real
+cross-sectional effect looks like — a single lucky target would not carry. But
+every target is scored on the **same 60 eras**, so these are not 11 independent
+draws, and each target's own t is between +0.3 and +1.9. Read the table as
+"the effect is not target-specific", not as "the effect is proven".
+
+Alpha selection is the one place this protocol is fragile: letting each target
+pick its own alpha from a wide grid on 12 inner eras gives 6 of 11 positive
+(mean +0.0109), and pushing the grid lower makes it worse — the inner window is
+too short to identify alpha, so the chosen value is noise. Fixing alpha at the
+live value is both more honest and better here, which is also why the deployed
+readout does not tune alpha per round.
+
+Run: `python backtest_targets.py` (writes `numerai_v6_multitarget_holdout.json`).
+
 ## Benchmark 3 — Hugging Face dataset
 
 `ARotting/evolino-pocket-mackey-glass` (`mackey_glass_test.csv`, 800
@@ -529,6 +574,8 @@ the family rather than helping it.
 - `ghost_lattice/__init__.py` — public API.
 - `bench_full.py` / `bench_full_results.json` — continuous-systems benchmark.
 - `bench_hf.py` / `bench_hf_results.json` — Hugging Face dataset benchmark.
+- `backtest_targets.py` / `numerai_v6_multitarget_holdout.json` — one split,
+  every v6.0 target, so the holdout is a distribution over labels.
 - `run_phantom_numerai_eval.py` / `numerai_v6_phantom_eval.json` — Numerai
   60-era eval, projection ON vs OFF, CWMM*/FNC.
 - `fetch_numerai_data.py` — refresh `live.parquet` and validation vintages from
