@@ -4,6 +4,80 @@ The Ghost-Lattice's final form: two upgrades land together in this package,
 both feeding the same ridge readout — no architecture changes to the GAs or
 the readout protocol.
 
+## The architecture, end to end
+
+```
+ 100 features / ticker / era
+        |
+        v
+ [ Rheon gate ]        continuous-time adaptive memory, tau learned by evolution
+        |
+        v
+ [ 3 x Ising reservoir ]   N = 29 coupled spins, 5 temporal taps each
+        |                  s_t = tanh(u_t W_in + s_{t-1} J + h)
+        v
+ [ Volterra forge ]    33,060 closed-form features (linear, squares, cross-pairs,
+        |              cubes, quartics over the taps)
+        v
+ [ Ridge readout ]     beta = (X'X + alpha I)^-1 X'y   -- solved, never descended
+        |
+        v
+ ranked signal in (0, 1] -> numerai_ticker,signal
+```
+
+Every stage is deterministic given its evolved parameters, and the only fitted
+object is the readout, which is a strictly convex quadratic with a closed-form
+global optimum. There is no non-convex descent anywhere in the decision path:
+no learning rate, no momentum, no local minimum, no gradient to vanish.
+
+**1. Rheon gate.** A continuous-time memory gate with physics-conditioned time
+constants, integrated with implicit backward Euler:
+`alpha = tau / (tau + 1)`, `x[t] = alpha x[t-1] + (1 - alpha) u[t]`. Because
+`alpha` lies in `(0, 1)` for every positive `tau`, the memory term is
+unconditionally stable — the gate cannot blow up on a regime change. `tau` is
+emitted by a small `RheonTauNet` from a four-step look-back window, and those
+weights are **evolved**, not backpropagated.
+
+**2. Ising reservoir.** Three independent 29-spin reservoirs, each driven by
+`s_t = tanh(u_t W_in + s_{t-1} J + h)` and read out at five temporal taps. The
+couplings `J` (29x29) and fields `h` (29) are the evolved object; the live state
+ships exactly that pair per block (`J0/J1/J2`, `h0/h1/h2`, with `W0/W1/W2`
+input projections). The spectral machinery keeps the echo-state property
+`rho(J) < 1` true by construction — SVD mutation and QR recombination act on the
+singular values and orthogonal factors of `J`, with rejection sampling on the
+spectral radius. Fading memory is a *constraint*, not a penalty term traded
+against loss.
+
+**3. Volterra forge.** Each reservoir's taps are expanded as a truncated
+Volterra series to 33,060 features: linear terms, squares, every cross-pair to
+second order, cubes and fourth powers. This is the step that makes the problem
+linear in the parameters — by Cover's theorem a separating hyperplane exists in
+that space, so a linear readout is sufficient in principle, and ridge finds the
+optimal one in a single shot.
+
+**4. Closed-form readout.** `beta = (X'X + alpha I)^-1 X'y` with `alpha = 1000`
+for the live path (chosen by exact leave-one-out on the readout rows, 2,400 rows
+across 120 eras). The solve is exact: one matrix inverse, one matrix-vector
+product, no iteration and no seed dependence in the head.
+
+**5. Exactness as a design rule.** The complex Projective Space upgrade (CP^28)
+runs a unitary-dissipative reservoir built from `cayley_unitary(H)`, whose
+gauge-invariant quadratic observables give 841 features per tap; the simulator
+is Trotter-validated (0.9895 correlation between `dt=0.1` and `dt=0.05`,
+0.9993 between first and second order). The multi-scale block adds a tau-bank
+(tau = 2, 8, 26 weeks) with `alpha^delta` decay and a per-era cross-sectional
+z-score. The unified lattice adds a max-statistic permutation gate: every
+candidate split is compared against the `(1-alpha)` quantile of `max_k T(s_k)`
+under within-era target permutation, which is finite-sample family-wise error
+control with no Gaussian or asymptotic assumption.
+
+**6. Live path.** `fetch_numerai_data.py --live` archives the previous snapshot
+and downloads the current universe; `write_live_submission.py` standardises with
+the readout's own `mu`/`sd`, forges, applies the solved weights, rank-scales into
+`(0, 1]`, writes the CSV and then re-reads it to check row count, ticker
+uniqueness, finiteness, spread and universe agreement before reporting success.
+`--upload` submits only a file that just passed those gates.
+
 ## Upgrade 1 — Complex Projective Space CP^28
 
 Replaces the real-valued tanh reservoir with a complex unitary-dissipative
