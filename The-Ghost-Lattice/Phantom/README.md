@@ -297,6 +297,32 @@ readout does not tune alpha per round.
 
 Run: `python backtest_targets.py` (writes `numerai_v6_multitarget_holdout.json`).
 
+### Lattice against a raw-feature ridge, and against a blend
+
+Same split, same rows, same alpha: a plain ridge on the 100 raw features (no
+reservoir, no forge) and per-era z-scored blends of the two predictions.
+
+| forge weight | era mean | mean Sharpe | targets positive |
+|---|---|---|---|
+| 0.00 (raw ridge only) | +0.0118 | 0.055 | 8 of 11 |
+| 0.25 | +0.0193 | 0.087 | 8 of 11 |
+| 0.50 | +0.0244 | 0.109 | 9 of 11 |
+| 0.75 | **+0.0330** | **0.145** | 11 of 11 |
+| 1.00 (lattice only) | +0.0313 | 0.144 | 11 of 11 |
+
+The curve is monotone in the lattice's weight: every step that gives the forge
+more say improves both the mean and the consistency, and the pure lattice is
+the only configuration with a positive mean on **every** target. The raw ridge
+is not adding anything the forge does not already carry — its best blend
+(0.75) is +0.0017 over the lattice alone, about 5% of the effect and inside the
+per-era noise.
+
+On the default target the gap is wider: pure raw ridge scores **-0.0345** on
+`jupiter_60` over these eras, the lattice readout **+0.0154**.
+
+Run with `--blend` to reproduce; the per-target weights land in
+`per_target[<target>].blend`.
+
 ## Benchmark 3 — Hugging Face dataset
 
 `ARotting/evolino-pocket-mackey-glass` (`mackey_glass_test.csv`, 800

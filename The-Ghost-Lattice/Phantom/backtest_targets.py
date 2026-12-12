@@ -74,6 +74,10 @@ def main() -> int:
     ap.add_argument("--alphas", default="0.1,1,10,100,1000,10000")
     ap.add_argument("--state", type=Path, default=CODE_DIR / "live_state_recent")
     ap.add_argument("--seed", type=int, default=11)
+    ap.add_argument("--blend", action="store_true",
+                    help="also fit a raw-feature ridge and score z-scored blends")
+    ap.add_argument("--blend-weights", default="0,0.25,0.5,0.75,1",
+                    help="forge weight in the blend (0 = raw ridge, 1 = forge)")
     args = ap.parse_args()
 
     t0 = time.time()
@@ -122,7 +126,6 @@ def main() -> int:
         forge_chunk(chunk, model.tau_net, model.reservoirs)
         for chunk in (X[i:i + FEAT_CHUNK] for i in range(0, len(X), FEAT_CHUNK))
     ], axis=0).astype(np.float32)
-    del X
     gc.collect()
     print(f"forge ready: {phi.shape[1]} features in {time.time() - t0:.0f}s", flush=True)
 
@@ -188,6 +191,45 @@ def main() -> int:
         dual = np.linalg.solve(k, y_fit - mean_fit)
         pred_test = c_test @ dual + mean_fit
 
+        # Same rows, same alpha, no reservoir: the linear baseline the blend
+        # is measured against.
+        x_fit, x_test = X[fit_idx], X[test_idx]
+        gram = x_fit.T @ x_fit
+        gram = gram + best_alpha * np.eye(gram.shape[0], dtype=gram.dtype)
+        beta_raw = np.linalg.solve(gram, x_fit.T @ (y_fit - mean_fit))
+        pred_raw = x_test @ beta_raw + mean_fit
+
+        blends = {}
+        if args.blend:
+            z_forge = np.zeros(len(test_idx))
+            z_raw = np.zeros(len(test_idx))
+            for era in test_eras:
+                m = dates[test_idx] == era
+                if m.sum() < 5:
+                    continue
+                z_forge[m] = era_zscores(pred_test[m])
+                z_raw[m] = era_zscores(pred_raw[m])
+            for w in [float(x) for x in args.blend_weights.split(",")]:
+                mixed = w * z_forge + (1.0 - w) * z_raw
+                vals = []
+                for era in test_eras:
+                    m = dates[test_idx] == era
+                    if m.sum() < 5:
+                        continue
+                    rho = _spearman(mixed[m], y_test[m])
+                    if np.isfinite(rho):
+                        vals.append(float(rho))
+                if len(vals) < 5:
+                    continue
+                a = np.asarray(vals)
+                blends[f"{w:g}"] = {
+                    "forge_weight": w,
+                    "mean": float(a.mean()),
+                    "std": float(a.std(ddof=1)),
+                    "sharpe": float(a.mean() / a.std(ddof=1)),
+                    "hit": float((a > 0).mean()),
+                }
+
         series = []
         for era in test_eras:
             m = dates[test_idx] == era
@@ -211,6 +253,7 @@ def main() -> int:
             "hit": float((v > 0).mean()),
             "t": float(v.mean() / (v.std(ddof=1) / np.sqrt(len(v)))),
             "window": [series[0]["era"], series[-1]["era"]],
+            "blend": blends or None,
         }
         per_target_series[target] = series
         print(f"  {target:<28} alpha {best_alpha:>7g}  mean {v.mean():+.4f}  "
@@ -222,6 +265,24 @@ def main() -> int:
 
     means = np.asarray([v["mean"] for v in scored.values()])
     sharpes = np.asarray([v["sharpe"] for v in scored.values()])
+
+    blend_summary = {}
+    if args.blend:
+        for w in [float(x) for x in args.blend_weights.split(",")]:
+            key = f"{w:g}"
+            vals, shs = [], []
+            for v in scored.values():
+                entry = (v.get("blend") or {}).get(key)
+                if entry:
+                    vals.append(entry["mean"])
+                    shs.append(entry["sharpe"])
+            if vals:
+                blend_summary[key] = {
+                    "targets": len(vals),
+                    "mean_of_means": float(np.mean(vals)),
+                    "mean_sharpe": float(np.mean(shs)),
+                    "positive_targets": int(np.sum(np.asarray(vals) > 0)),
+                }
     payload = {
         "model": "phantom-ghost-lattice-qnn",
         "protocol": {
@@ -237,6 +298,7 @@ def main() -> int:
         },
         "per_target": results,
         "series": per_target_series,
+        "blend": blend_summary or None,
         "distribution": {
             "targets": len(scored),
             "mean_of_means": float(means.mean()),
