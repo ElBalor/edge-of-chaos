@@ -172,6 +172,23 @@ panel retries every 15 s for up to five minutes before giving up.
 Round 1412's canon configs start at 2026-12-08 23:00 UTC, so that is when its
 canon values can first print.
 
+## First canon print archive
+
+A canon value lands on a scoring day whether or not anyone is looking. `track_canon.py`
+reads the public submission scores and records the first print of every canon
+metric in `data/canon_prints.json`; `.github/workflows/canon-watch.yml` runs it
+every 30 minutes and commits the file when it changes. `/api/canon-print` serves
+the artifact, so the Scores panel can say when the print landed even if the tab
+was closed and the free instance was asleep.
+
+```bash
+python track_canon.py            # exit 0 = already current, 10 = rewritten
+```
+
+The script never replaces an earlier `first_print_at`, so re-running it is safe.
+Round 1418's canon window opens 2026-12-17, and the first row it archives for
+that round is the print the deck then shows.
+
 ## Round alerts
 
 The strip under the header shows the current round’s close countdown and turns

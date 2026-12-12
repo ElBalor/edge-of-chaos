@@ -1,0 +1,77 @@
+{
+  "model": "cfcff807-6e50-440e-be50-74b52758054c",
+  "updated_utc": "2026-12-12T10:51:03.623839+00:00",
+  "source": "api-tournament.numer.ai/submission_scores",
+  "note": "First canon print per round, archived by track_canon.py.",
+  "rounds": {
+    "1414": {
+      "metrics": {
+        "canon_neutral_bmc": {
+          "value": 0.002640893425914312,
+          "percentile": 0.7187030921645151,
+          "day": 1,
+          "first_print_at": "2026-12-11T00:00:00+00:00"
+        },
+        "canon_neutral_corr": {
+          "value": 0.0030370143504138826,
+          "percentile": 0.7775442809966977,
+          "day": 1,
+          "first_print_at": "2026-12-11T00:00:00+00:00"
+        },
+        "canon_neutral_mmc": {
+          "value": 0.002777506888201706,
+          "percentile": 0.6895827078955269,
+          "day": 1,
+          "first_print_at": "2026-12-11T00:00:00+00:00"
+        }
+      },
+      "first_print_at": "2026-12-11T00:00:00+00:00"
+    },
+    "1413": {
+      "metrics": {
+        "canon_neutral_bmc": {
+          "value": 0.012260536655833537,
+          "percentile": 0.8444061422751489,
+          "day": 1,
+          "first_print_at": "2026-12-10T00:00:00+00:00"
+        },
+        "canon_neutral_corr": {
+          "value": 0.01563932648312428,
+          "percentile": 0.8827953619554998,
+          "day": 1,
+          "first_print_at": "2026-12-10T00:00:00+00:00"
+        },
+        "canon_neutral_mmc": {
+          "value": 0.012192794490730869,
+          "percentile": 0.8525540582889376,
+          "day": 1,
+          "first_print_at": "2026-12-10T00:00:00+00:00"
+        }
+      },
+      "first_print_at": "2026-12-10T00:00:00+00:00"
+    },
+    "1412": {
+      "metrics": {
+        "canon_neutral_bmc": {
+          "value": 0.021340721200016212,
+          "percentile": 0.9238049406480591,
+          "day": 1,
+          "first_print_at": "2026-12-09T00:00:00+00:00"
+        },
+        "canon_neutral_corr": {
+          "value": 0.02885848035388337,
+          "percentile": 0.8437600256657042,
+          "day": 1,
+          "first_print_at": "2026-12-09T00:00:00+00:00"
+        },
+        "canon_neutral_mmc": {
+          "value": 0.02092961469443445,
+          "percentile": 0.9424125761950594,
+          "day": 1,
+          "first_print_at": "2026-12-09T00:00:00+00:00"
+        }
+      },
+      "first_print_at": "2026-12-09T00:00:00+00:00"
+    }
+  }
+}

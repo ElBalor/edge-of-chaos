@@ -18,6 +18,7 @@ const state = {
   lb: null,
   preds: null,
   submissions: null,
+  canonPrint: null,
   section: 'core',
   round: null,
   selectedRound: null,
@@ -324,6 +325,7 @@ const REST_LOAD = [
   ['valortho', '/api/validation-orthogonality'],
   ['lb', '/api/leaderboard?limit=300'],
   ['submissions', '/api/submissions'],
+  ['canonPrint', '/api/canon-print'],
 ];
 const LABELS = {
   config: 'handshake', overview: 'account uplink', model: 'lattice memory',
@@ -867,6 +869,7 @@ const RENDERERS = {
     const canon = d.canon || {};
     const canonMetrics = canon.metrics || [];
     const canonPrinted = canon.printed || [];
+    const archived = state.canonPrint?.rounds?.[String(d.round)] || null;
     const canonCards = canonMetrics.map((n) => {
       const s = latest.find((x) => x.field === n);
       return `<div class="stat">
@@ -893,6 +896,9 @@ const RENDERERS = {
         ${canonMetrics.length
           ? `Canon configs print from ${esc(when(canon.start))} and finalise ${esc(when(canon.end))}.`
           : 'Canonical values only finalise at resolve; early days are partial.'}
+        ${archived?.first_print_at
+          ? `<br>First canon print archived ${esc(when(archived.first_print_at))} · ${Object.keys(archived.metrics || {}).length} metric(s).`
+          : `<br>First canon print not archived yet${canonNear(canon) ? ' · the watcher runs every 30 min' : ''}.`}
       </div>
 
       ${canonMetrics.length ? `<div class="block">

@@ -1,0 +1,64 @@
+name: canon-watch
+
+# Numerai publishes a round's canon values on a scoring day (17 Dec 2026 for
+# round 1418) and nobody has the deck open at that moment. This job reads the
+# public submission scores every 30 minutes, and when a canon value appears for
+# the first time it commits dashboard/data/canon_prints.json, which the deployed
+# deck serves at /api/canon-print.
+#
+# Commits use the repository owner's identity so the contributor list stays a
+# single person; no bot account is added.
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      round:
+        description: "limit to one round (blank = every round)"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: canon-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install numerapi
+        run: pip install --quiet "numerapi==3.1.1"
+
+      - name: Archive first canon prints
+        env:
+          NUMERAI_MODEL_ID: cfcff807-6e50-440e-be50-74b52758054c
+          ROUND: ${{ github.event.inputs.round }}
+        run: |
+          set +e
+          python The-Ghost-Lattice/dashboard/track_canon.py ${ROUND:+--round "$ROUND"}
+          code=$?
+          echo "track_canon exit: $code"
+          # 0 = already current, 10 = artifact rewritten, anything else = error
+          if [ "$code" != "0" ] && [ "$code" != "10" ]; then exit "$code"; fi
+
+      - name: Commit if the artifact changed
+        run: |
+          git config user.name "Heylel Yaka"
+          git config user.email "heylelyaka@gmail.com"
+          if git diff --quiet -- The-Ghost-Lattice/dashboard/data/canon_prints.json; then
+            echo "no change"
+            exit 0
+          fi
+          git add The-Ghost-Lattice/dashboard/data/canon_prints.json
+          git commit -m "Archive round canon prints as they land"
+          git push

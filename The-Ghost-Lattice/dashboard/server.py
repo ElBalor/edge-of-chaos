@@ -71,6 +71,8 @@ DATA_ROOT = Path(os.environ.get(
 
 VAL_ORTHO = APP_DIR / "data" / "validation_orthogonality.json"
 FEATURE_SNAPSHOT = APP_DIR / "data" / "live_feature_snapshot.json"
+# First canon print per round, archived by dashboard/track_canon.py.
+CANON_PRINTS = APP_DIR / "data" / "canon_prints.json"
 
 USERNAME = os.environ.get("NUMERAI_USERNAME", "starlabxai").strip()
 MODEL_ID = os.environ.get(
@@ -682,6 +684,26 @@ def validation_orthogonality() -> JSONResponse:
         }, status_code=404)
     try:
         return JSONResponse(json.loads(VAL_ORTHO.read_text(encoding="utf-8")))
+    except Exception as exc:
+        return JSONResponse({"error": str(exc)[:300]}, status_code=500)
+
+
+@app.get("/api/canon-print")
+def canon_print() -> JSONResponse:
+    """First canon print per round, from the committed archive.
+
+    The Scores panel can poll Numerai while it is open, but the moment a canon
+    value first appears is normally missed. track_canon.py records it, and a
+    scheduled workflow commits the artifact, so this endpoint can serve it with
+    no Numerai key and no open tab.
+    """
+    if not CANON_PRINTS.exists():
+        return JSONResponse({
+            "error": "canon print archive not built",
+            "hint": "python dashboard/track_canon.py",
+        }, status_code=404)
+    try:
+        return JSONResponse(json.loads(CANON_PRINTS.read_text(encoding="utf-8")))
     except Exception as exc:
         return JSONResponse({"error": str(exc)[:300]}, status_code=500)
 
