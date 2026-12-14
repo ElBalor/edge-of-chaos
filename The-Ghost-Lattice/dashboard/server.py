@@ -49,6 +49,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.request
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -73,6 +74,18 @@ VAL_ORTHO = APP_DIR / "data" / "validation_orthogonality.json"
 FEATURE_SNAPSHOT = APP_DIR / "data" / "live_feature_snapshot.json"
 # First canon print per round, archived by dashboard/track_canon.py.
 CANON_PRINTS = APP_DIR / "data" / "canon_prints.json"
+
+# Scheduled automation lives in the repo's GitHub Actions.  Checks are read
+# from the public runs API so a failed keep-alive or canon-watch run is visible
+# on the deck instead of only in the Actions tab.
+GITHUB_REPO = os.environ.get("GL_GITHUB_REPO", "ElBalor/edge-of-chaos").strip()
+GITHUB_TOKEN = os.environ.get("GL_GITHUB_TOKEN", "").strip()
+WORKFLOWS = (
+    {"file": "keep-alive.yml", "name": "keep-alive",
+     "job": "pings /api/health every 5 minutes"},
+    {"file": "canon-watch.yml", "name": "canon-watch",
+     "job": "archives each round's first canon print"},
+)
 
 USERNAME = os.environ.get("NUMERAI_USERNAME", "starlabxai").strip()
 MODEL_ID = os.environ.get(
@@ -343,12 +356,67 @@ def _account() -> Optional[Dict[str, Any]]:
     return cached("account", 120, lambda: _jsonable(_api().get_account()))
 
 
+def _github_json(path: str) -> Any:
+    url = f"https://api.github.com/repos/{GITHUB_REPO}/{path}"
+    req = urllib.request.Request(url, headers={
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "ghost-lattice-deck",
+    })
+    if GITHUB_TOKEN:
+        req.add_header("Authorization", f"Bearer {GITHUB_TOKEN}")
+    with urllib.request.urlopen(req, timeout=8) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _workflow_runs() -> List[Dict[str, Any]]:
+    """Latest run of each scheduled workflow, straight from GitHub."""
+    out: List[Dict[str, Any]] = []
+    for wf in WORKFLOWS:
+        row: Dict[str, Any] = dict(wf)
+        try:
+            data = _github_json(
+                f"actions/workflows/{wf['file']}/runs?per_page=1")
+            runs = data.get("workflow_runs") or []
+            if runs:
+                run = runs[0]
+                row.update({
+                    "status": run.get("status"),
+                    "conclusion": run.get("conclusion"),
+                    "started_at": run.get("run_started_at"),
+                    "updated_at": run.get("updated_at"),
+                    "event": run.get("event"),
+                    "number": run.get("run_number"),
+                    "html_url": run.get("html_url"),
+                })
+            else:
+                row["error"] = "workflow has no runs"
+        except Exception as exc:  # network, rate limit, private repo
+            row["error"] = str(exc)[:200]
+        out.append(row)
+    return out
+
+
+@app.get("/api/workflows")
+def workflows() -> JSONResponse:
+    try:
+        runs = cached("workflows", 60, _workflow_runs)
+    except Exception as exc:
+        return JSONResponse({"error": str(exc)[:300], "repo": GITHUB_REPO},
+                            status_code=502)
+    return JSONResponse({"repo": GITHUB_REPO,
+                         "failing": [r["name"] for r in runs
+                                     if r.get("conclusion") == "failure"
+                                     or r.get("error")],
+                         "workflows": runs})
+
+
 @app.get("/api/overview")
 def overview() -> JSONResponse:
     out: Dict[str, Any] = {
         "username": USERNAME or None,
         "model_id": MODEL_ID,
         "authenticated": has_auth(),
+        "repo": GITHUB_REPO,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "errors": {},
     }
@@ -392,6 +460,15 @@ def overview() -> JSONResponse:
                 out[key] = _jsonable(cached(key, 180, fn))
             except Exception as exc:
                 out["errors"][key] = str(exc)[:240]
+
+    try:
+        runs = cached("workflows", 60, _workflow_runs)
+        out["workflows"] = runs
+        out["workflows_failing"] = [r["name"] for r in runs
+                                    if r.get("conclusion") == "failure"
+                                    or r.get("error")]
+    except Exception as exc:
+        out["errors"]["workflows"] = str(exc)[:240]
 
     try:
         out["round"] = cached("round", 120, _round)

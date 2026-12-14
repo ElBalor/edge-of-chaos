@@ -189,6 +189,26 @@ The script never replaces an earlier `first_print_at`, so re-running it is safe.
 Round 1418's canon window opens 2026-12-17, and the first row it archives for
 that round is the print the deck then shows.
 
+## Scheduled job status on the deck
+
+The Account panel now also shows the two scheduled GitHub jobs:
+`keep-alive.yml` (the 5-minute health ping) and `canon-watch.yml` (the canon
+archive). The server reads the latest run of each job from the public GitHub
+runs API, caches it for 60 seconds, and returns it in `/api/overview` as
+`workflows` and `workflows_failing`; `/api/workflows` returns the same list
+on its own.
+
+If a job fails, or GitHub cannot be read, the panel shows a red or yellow
+note and a table with the job name, its state, its last run time, and a link
+to that run. A missing recent run also warns, because GitHub stops scheduled
+jobs after 60 days with no repository activity. This makes a silent stop of
+the ping or the canon archive visible on the deck, not only in the GitHub
+Actions tab.
+
+Optional variables: `GL_GITHUB_REPO` (default `ElBalor/edge-of-chaos`) and
+`GL_GITHUB_TOKEN`. Set the token only if the repo becomes private; it is read
+from the environment and is never sent to the browser.
+
 ## Round alerts
 
 The strip under the header shows the current round’s close countdown and turns
@@ -210,7 +230,7 @@ tables/buttons reflow.
 
 Public: `/api/config`, `/api/health`, `/api/model`, `/api/round`,
 `/api/rounds`, `/api/leaderboard`, `/api/predictions`, `/api/submissions`,
-`/api/signal`.
+`/api/signal`, `/api/workflows`.
 
 Authenticated: `/api/overview`, `/api/scores`, `/api/score-series`,
 `/api/orthogonality` (partly public), `POST /api/upload`,

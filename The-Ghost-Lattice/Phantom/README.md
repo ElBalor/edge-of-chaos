@@ -266,21 +266,28 @@ setting, so nothing is selected on the holdout).
 
 | target | era mean | era SD | t | hit rate |
 |---|---|---|---|---|
-| `target_colleen_60` | **+0.0525** | 0.2099 | +1.94 | 60% |
-| `target_camille_60` | +0.0516 | 0.2375 | +1.68 | 60% |
+| `target_jean_60` | **+0.0462** | 0.2318 | +1.54 | 60% |
 | `target_factor_feat_neutral_60` | +0.0402 | 0.2234 | +1.39 | 62% |
 | `target_eleven_60` | +0.0396 | 0.1926 | +1.59 | 65% |
-| `target_jean_60` | +0.0382 | 0.2039 | +1.45 | 60% |
 | `target_alexandra_60` | +0.0340 | 0.2183 | +1.20 | 52% |
+| `target_colleen_60` | +0.0315 | 0.1971 | +1.24 | 55% |
 | `target_factor_neutral_60` | +0.0297 | 0.2269 | +1.01 | 53% |
-| `target_sydney_60` | +0.0180 | 0.2108 | +0.66 | 55% |
-| `target` (raw) | +0.0154 | 0.2403 | +0.50 | 55% |
-| `target_jupiter_60` | +0.0154 | 0.2403 | +0.50 | 55% |
+| `target_sydney_60` | +0.0168 | 0.2049 | +0.63 | 55% |
+| `target_camille_60` | +0.0144 | 0.2159 | +0.52 | 52% |
 | `target_irina_60` | +0.0093 | 0.2371 | +0.30 | 50% |
+| `target` (raw) | **-0.0230** | 0.2076 | -0.86 | 48% |
+| `target_jupiter_60` | **-0.0230** | 0.2076 | -0.86 | 48% |
 
-Distribution: **11 of 11 targets positive**, mean of means **+0.0313**, median
-+0.0340, spread across targets 0.0150, mean Sharpe +0.14. `target` and
-`target_jupiter_60` are identical rows, so the family is 10 distinct labels.
+**Important correction.** These rows replace an earlier alpha-fixed table. An
+earlier run had reported 11 of 11 targets positive with mean of means +0.0313.
+The current rerun gives **9 of 11 targets positive**, mean of means **+0.0196**,
+median **+0.0297**, mean Sharpe **0.091**. The raw target row moved from +0.0154
+to -0.0230, and several others moved by about 0.01-0.02. Treat the current JSON
+as the record: `numerai_v6_multitarget_holdout.json`. Do not use the older
+statement that the mean of means was +0.0313 or that all 11 targets were positive.
+
+`target` and `target_jupiter_60` are identical rows, so the family is 10
+distinct labels.
 
 How to read it: the sign is consistent across every label, which is what a real
 cross-sectional effect looks like — a single lucky target would not carry. But
@@ -304,24 +311,99 @@ reservoir, no forge) and per-era z-scored blends of the two predictions.
 
 | forge weight | era mean | mean Sharpe | targets positive |
 |---|---|---|---|
-| 0.00 (raw ridge only) | +0.0118 | 0.055 | 8 of 11 |
-| 0.25 | +0.0193 | 0.087 | 8 of 11 |
-| 0.50 | +0.0244 | 0.109 | 9 of 11 |
-| 0.75 | **+0.0330** | **0.145** | 11 of 11 |
-| 1.00 (lattice only) | +0.0313 | 0.144 | 11 of 11 |
+| 0.00 (raw ridge only) | +0.0146 | 0.068 | 8 of 11 |
+| 0.25 | +0.0163 | 0.075 | 8 of 11 |
+| 0.50 | +0.0192 | 0.085 | 9 of 11 |
+| 0.75 | **+0.0208** | 0.089 | 9 of 11 |
+| 1.00 (lattice only) | +0.0196 | 0.091 | 9 of 11 |
 
-The curve is monotone in the lattice's weight: every step that gives the forge
-more say improves both the mean and the consistency, and the pure lattice is
-the only configuration with a positive mean on **every** target. The raw ridge
-is not adding anything the forge does not already carry — its best blend
-(0.75) is +0.0017 over the lattice alone, about 5% of the effect and inside the
-per-era noise.
+In this rerun, a blend with forge weight 0.75 was slightly the best by era mean:
+**+0.0208**. The pure lattice was close at +0.0196. The pure raw ridge was
++0.0146. The gaps are small and sit inside the per-era noise, so read the curve
+as a small preference for the lattice and for a mostly-lattice blend, not as a
+proven win.
 
-On the default target the gap is wider: pure raw ridge scores **-0.0345** on
-`jupiter_60` over these eras, the lattice readout **+0.0154**.
+On the default target in the current rerun, pure raw ridge scores **-0.0370** on
+`jupiter_60` over these eras, and the lattice readout scores **-0.0230**. See
+the paired test below: that difference was not clear enough to call.
 
 Run with `--blend` to reproduce; the per-target weights land in
 `per_target[<target>].blend`.
+
+### Paired per-era test: lattice against raw ridge, same era by era
+
+Comparing two means is weak. The script now also keeps the per-era score for
+the lattice and for the raw ridge on the same rows and eras, then tests their
+difference era by era. Plain meaning of the terms:
+
+- **Paired t-test:** take the difference in each era, then ask whether the
+  average difference is far from zero for the amount of spread.
+- **Wilcoxon signed-rank test:** rank the differences and ask whether positive
+  differences clearly outweigh negative ones. It needs fewer assumptions about
+  the shape of the spread.
+
+Protocol: fit eras up to 2025-06-30, score 60 later eras, 24 tickers per era.
+Each target has 60 era pairs.
+
+| target | lattice | raw ridge | difference | eras lattice ahead | t | Wilcoxon p |
+|---|---|---|---|---|---|---|
+| `target` / `target_jupiter_60` | -0.0230 | -0.0370 | +0.0140 | 32 of 60 | +0.45 | 0.718 |
+| `target_alexandra_60` | +0.0340 | +0.0268 | +0.0071 | 28 of 60 | +0.22 | 0.916 |
+| `target_camille_60` | +0.0144 | +0.0160 | -0.0016 | 32 of 60 | -0.06 | 1.000 |
+| `target_colleen_60` | +0.0315 | +0.0258 | +0.0058 | 32 of 60 | +0.21 | 0.740 |
+| `target_eleven_60` | +0.0396 | +0.0235 | +0.0161 | 32 of 60 | +0.55 | 0.546 |
+| `target_factor_feat_neutral_60` | +0.0402 | +0.0309 | +0.0093 | 35 of 60 | +0.31 | 0.427 |
+| `target_factor_neutral_60` | +0.0297 | +0.0216 | +0.0080 | 29 of 60 | +0.29 | 0.994 |
+| `target_irina_60` | +0.0093 | -0.0040 | +0.0133 | 31 of 60 | +0.44 | 0.752 |
+| `target_jean_60` | +0.0462 | +0.0650 | -0.0189 | 27 of 60 | -0.60 | 0.611 |
+| `target_sydney_60` | +0.0168 | +0.0290 | -0.0122 | 30 of 60 | -0.40 | 0.659 |
+
+Result: the lattice was ahead on **8 of 11 targets**, with a median difference of
+**+0.0080** per era. But **no target reached Wilcoxon p < 0.05**. The pooled
+line (660 era-target pairs) was: mean difference **+0.0050**, t **+0.56**,
+Wilcoxon p **0.537**, lattice ahead in 340 of 660 pairs. That pooled line is
+only a direction check, because the same era appears for many targets. Read
+strictly, this window leans toward the lattice but does not prove a gap.
+
+Run: `python backtest_targets.py --blend` (writes
+`numerai_v6_multitarget_holdout.json`, with `per_target[<target>].paired`).
+
+### Longer window: the 2023-2024 slice
+
+To test the same question on older, unused data, the fit now stops at
+2022-12-31 and scoring covers 2023-01-01 to 2024-12-31. That window has **104
+eras**, 9,576 sampled rows, 24 tickers per era, the same 11 targets and the
+same forge. Output: `numerai_v6_longwindow_holdout.json`.
+
+Run:
+
+```bash
+python backtest_targets.py --start 2019-01-01 --cutoff 2022-12-31 \
+  --end 2024-12-31 --rows-per-era 24 --blend \
+  --out numerai_v6_longwindow_holdout.json
+```
+
+For the lattice alone, **6 of 11 targets were positive**, mean of means
+**-0.0012**, median **+0.0018**, mean Sharpe **-0.007**. For the raw ridge
+alone, **11 of 11 targets were positive**, mean of means **+0.0170**. Best
+blend by era mean was forge weight **0.25** at **+0.0190**; pure lattice was
+last at -0.0012.
+
+Paired test on this longer window: the lattice was ahead on **0 of 11 targets**,
+median difference **-0.0169** per era. The pooled line (1,144 era-target pairs)
+was: mean difference **-0.0182**, t **-2.37**, t p **0.018**, Wilcoxon p
+**0.027**, lattice ahead in 543 of 1,144 pairs. One target reached Wilcoxon
+p < 0.05: `target_factor_feat_neutral_60` (lattice -0.0122, raw ridge +0.0364,
+difference -0.0486, 44 of 104 eras ahead, t -2.13, p 0.031).
+
+Read honestly: on the 2025-2026 window the lattice leans ahead but the test
+cannot prove it. On the longer 2023-2024 window the raw ridge is ahead, and
+the paired test supports that lead. So the lattice-over-ridge gap is a recent-
+window result, not a stable property across both windows. The 0.25 blend was
+the only blend that was positive on all 11 targets in both windows' blend
+tables is **not** true for 2025-2026 (8 of 11 at 0.25 there); the correct
+statement is that 0.25 was best on the long window and mid-pack on the short
+one.
 
 ## Benchmark 3 — Hugging Face dataset
 
@@ -429,10 +511,14 @@ already closed.
 | 1412 | `live_round1412.csv` | 7,022 | +0.0252 |
 | 1414 | `live_round1414.csv` | 7,023 | +0.0331 |
 | 1418 | `live_round1418.csv` | 7,011 | +0.0275 |
+| 1419 | `live_round1419.csv` | 7,010 | +0.0287 |
 
 Round 1412 was submitted as `c2e3b542-983a-4258-9b50-ab4cf471bd2e`, round 1414
 as `721fa89a-8678-4fc4-8958-6326da710007` (7,023 tickers) and round 1418 as
-`live_round1418.csv` (7,011 tickers, live era 2026-12-10). Canonical scoring for
+`live_round1418.csv` (7,011 tickers, live era 2026-12-10). Round 1419 was
+written from live era 2026-12-11 (7,010 tickers) and uploaded as submission id
+`ed8cf35a-ca4d-4211-a1b1-3fdcb09fd95a`; its meta file is
+`submissions/live_round1419_meta.json`. Canonical scoring for
 1412 runs 2026-12-09 to 2027-03-02, so its definitive number lands in March; the
 first interim CORR appears a few days after close.
 
@@ -602,6 +688,10 @@ the family rather than helping it.
 - `bench_hf.py` / `bench_hf_results.json` — Hugging Face dataset benchmark.
 - `backtest_targets.py` / `numerai_v6_multitarget_holdout.json` — one split,
   every v6.0 target, so the holdout is a distribution over labels.
+- `numerai_v6_longwindow_holdout.json` — same test on the 2023-2024 slice
+  (fit to 2022-12-31, 104 scored eras), with the paired lattice-vs-ridge test.
+- `submissions/live_round1419.csv` + `live_round1419_meta.json` — round 1419
+  export, uploaded 2026-12-14 (submission id `ed8cf35a-…`).
 - `run_phantom_numerai_eval.py` / `numerai_v6_phantom_eval.json` — Numerai
   60-era eval, projection ON vs OFF, CWMM*/FNC.
 - `fetch_numerai_data.py` — refresh `live.parquet` and validation vintages from

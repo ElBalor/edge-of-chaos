@@ -19,9 +19,16 @@ Protocol, identical for every target:
                 ``--alphas`` (the holdout is never used to pick it)
   * metric    : per-era Spearman of the prediction against that target
 
+Readout vs raw ridge is also tested pairwise.  For every era both readouts are
+scored on the same rows, so the difference per era is a paired observation;
+the script reports a paired t-test and a Wilcoxon signed-rank test on that
+difference instead of comparing two means from independent samples.
+
 Usage:
     python backtest_targets.py
     python backtest_targets.py --start 2022-01-01 --cutoff 2025-06-30 --rows-per-era 24
+    python backtest_targets.py --cutoff 2022-12-31 --end 2024-12-31 \
+        --out numerai_v6_longwindow_holdout.json
 """
 
 from __future__ import annotations
@@ -54,6 +61,31 @@ def era_zscores(values: np.ndarray) -> np.ndarray:
     return (values - mu) / sd if sd > 1e-9 else np.zeros_like(values)
 
 
+def paired_test(diff: np.ndarray) -> dict:
+    """Paired test on per-era differences (forge minus raw ridge)."""
+    from scipy import stats
+
+    d = np.asarray(diff, dtype=float)
+    d = d[np.isfinite(d)]
+    n = len(d)
+    sd = float(d.std(ddof=1))
+    out = {
+        "eras": n,
+        "mean_diff": float(d.mean()),
+        "median_diff": float(np.median(d)),
+        "std_diff": sd,
+        "wins": int((d > 0).sum()),
+        "losses": int((d < 0).sum()),
+        "t": float(d.mean() / (sd / np.sqrt(n))),
+        "t_p": float(stats.ttest_1samp(d, 0.0).pvalue),
+    }
+    if n >= 5 and np.any(d != 0):
+        w = stats.wilcoxon(d, zero_method="wilcox")
+        out["wilcoxon_stat"] = float(w.statistic)
+        out["wilcoxon_p"] = float(w.pvalue)
+    return out
+
+
 def solve(phi, y, alpha: float):
     """Dual-form ridge: beta = phi' (phi phi' + alpha I)^-1 (y - mean)."""
     mean = float(np.mean(y))
@@ -68,6 +100,10 @@ def main() -> int:
     ap.add_argument("--start", default="2022-01-01")
     ap.add_argument("--cutoff", default="2025-06-30",
                     help="last era used to fit the readout")
+    ap.add_argument("--end", default=None,
+                    help="last scored era (inclusive); default: every later era")
+    ap.add_argument("--out", type=Path, default=OUT,
+                    help="where to write the JSON result")
     ap.add_argument("--rows-per-era", type=int, default=24)
     ap.add_argument("--val-eras", type=int, default=12,
                     help="fit eras held back to choose alpha")
@@ -131,7 +167,10 @@ def main() -> int:
 
     cutoff = np.datetime64(args.cutoff, "D")
     fit_mask = dates <= cutoff
-    test_mask = ~fit_mask
+    test_mask = dates > cutoff
+    end = np.datetime64(args.end, "D") if args.end else None
+    if end is not None:
+        test_mask &= dates <= end
     if test_mask.sum() < 1 or fit_mask.sum() < 1:
         raise SystemExit("split produced an empty side; check --start/--cutoff")
 
@@ -156,6 +195,7 @@ def main() -> int:
 
     results = {}
     per_target_series = {}
+    per_target_raw_series = {}
     for j, target in enumerate(targets):
         y_all_t = Y[:, j]
         if not np.isfinite(y_all_t[fit_idx]).any():
@@ -192,12 +232,21 @@ def main() -> int:
         pred_test = c_test @ dual + mean_fit
 
         # Same rows, same alpha, no reservoir: the linear baseline the blend
-        # is measured against.
+        # is measured against and the pair in the per-era test.
         x_fit, x_test = X[fit_idx], X[test_idx]
         gram = x_fit.T @ x_fit
         gram = gram + best_alpha * np.eye(gram.shape[0], dtype=gram.dtype)
         beta_raw = np.linalg.solve(gram, x_fit.T @ (y_fit - mean_fit))
         pred_raw = x_test @ beta_raw + mean_fit
+
+        raw_series = []
+        for era in test_eras:
+            m = dates[test_idx] == era
+            if m.sum() < 5:
+                continue
+            rho_raw = _spearman(pred_raw[m], y_test[m])
+            if np.isfinite(rho_raw):
+                raw_series.append({"era": str(era), "corr": float(rho_raw)})
 
         blends = {}
         if args.blend:
@@ -243,6 +292,10 @@ def main() -> int:
             continue
 
         v = np.asarray([s["corr"] for s in series])
+        r = np.asarray([s["corr"] for s in raw_series])
+        paired = None
+        if len(r) == len(v):
+            paired = paired_test(v - r)
         results[target] = {
             "alpha": best_alpha,
             "inner_val_spearman": best_score,
@@ -253,9 +306,17 @@ def main() -> int:
             "hit": float((v > 0).mean()),
             "t": float(v.mean() / (v.std(ddof=1) / np.sqrt(len(v)))),
             "window": [series[0]["era"], series[-1]["era"]],
+            "ridge": {
+                "mean": float(r.mean()),
+                "std": float(r.std(ddof=1)),
+                "sharpe": float(r.mean() / r.std(ddof=1)),
+                "hit": float((r > 0).mean()),
+            } if len(r) else None,
+            "paired": paired,
             "blend": blends or None,
         }
         per_target_series[target] = series
+        per_target_raw_series[target] = raw_series
         print(f"  {target:<28} alpha {best_alpha:>7g}  mean {v.mean():+.4f}  "
               f"sharpe {v.mean() / v.std(ddof=1):+.2f}  eras {len(v)}", flush=True)
 
@@ -265,6 +326,30 @@ def main() -> int:
 
     means = np.asarray([v["mean"] for v in scored.values()])
     sharpes = np.asarray([v["sharpe"] for v in scored.values()])
+
+    # Paired evidence: per target on its own eras, then pooled.  The pool mixes
+    # targets scored on the same eras, so it is not independent samples; it is
+    # reported as a direction check next to the per-target tests.
+    per_target_paired = {k: v["paired"] for k, v in scored.items() if v.get("paired")}
+    pooled_diffs = []
+    for k in per_target_paired:
+        s = np.asarray([p["corr"] for p in per_target_series[k]])
+        r = np.asarray([p["corr"] for p in per_target_raw_series[k]])
+        if len(s) == len(r):
+            pooled_diffs.append(s - r)
+    paired_summary = None
+    if per_target_paired:
+        diffs = np.asarray([v["mean_diff"] for v in per_target_paired.values()])
+        paired_summary = {
+            "targets": len(per_target_paired),
+            "targets_forge_ahead": int((diffs > 0).sum()),
+            "median_mean_diff": float(np.median(diffs)),
+            "best": max(per_target_paired, key=lambda k: per_target_paired[k]["mean_diff"]),
+            "worst": min(per_target_paired, key=lambda k: per_target_paired[k]["mean_diff"]),
+            "targets_p05": sorted(k for k, v in per_target_paired.items()
+                                  if v.get("wilcoxon_p", 1.0) < 0.05),
+            "pooled": paired_test(np.concatenate(pooled_diffs)) if pooled_diffs else None,
+        }
 
     blend_summary = {}
     if args.blend:
@@ -289,6 +374,7 @@ def main() -> int:
             "source": MULTI,
             "start": args.start,
             "cutoff": args.cutoff,
+            "end": args.end,
             "rows_per_era": args.rows_per_era,
             "val_eras": args.val_eras,
             "alphas": grid,
@@ -298,7 +384,9 @@ def main() -> int:
         },
         "per_target": results,
         "series": per_target_series,
+        "series_raw": per_target_raw_series,
         "blend": blend_summary or None,
+        "paired": paired_summary,
         "distribution": {
             "targets": len(scored),
             "mean_of_means": float(means.mean()),
@@ -312,9 +400,12 @@ def main() -> int:
         "built_utc": pd.Timestamp.utcnow().isoformat(),
         "seconds": round(time.time() - t0, 1),
     }
-    OUT.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print("\ndistribution:", json.dumps(payload["distribution"], indent=2), flush=True)
-    print(f"wrote {OUT}", flush=True)
+    if paired_summary:
+        print("paired (forge vs raw ridge):", json.dumps(paired_summary["pooled"], indent=2), flush=True)
+    print(f"wrote {args.out}", flush=True)
     return 0
 
 

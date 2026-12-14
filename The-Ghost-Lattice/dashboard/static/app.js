@@ -1056,13 +1056,13 @@ const RENDERERS = {
       const auth = o.authenticated ?? state.config?.authenticated;
       const err = o.errors?.account;
       return {
-        html: auth
+        html: (auth
           ? `<div class="note bad"><b>Account query failed.</b> ${esc(err || 'Numerai did not answer')}.
              Credentials are present; this is a transient API failure, not a read-only deployment.</div>`
           : `<div class="note warn">No credentials on this deployment.
              Account data stays hidden until <b>NUMERAI_PUBLIC_ID</b> and
              <b>NUMERAI_SECRET_KEY</b> are present. Public round, leaderboard and
-             prediction panels still work.</div>`,
+             prediction panels still work.</div>`) + this.automation(o),
       };
     }
     const row = o.account_row || {};
@@ -1131,7 +1131,65 @@ const RENDERERS = {
           : '<div class="lede">Wallet is empty — nothing has been staked or paid out yet.</div>'}
       </div>`;
 
-    return { html };
+    return { html: html + this.automation(o) };
+  },
+
+  /* Scheduled GitHub Actions, read from the runs API.  A failed ping or a
+     failed canon archive shows here so a silent outage cannot hide. */
+  automation(o) {
+    const runs = o.workflows;
+    if (!runs) {
+      return `
+        <div class="block">
+          <h3>automation <em>github actions</em></h3>
+          <div class="note warn"><b>Workflow state unavailable.</b>
+            ${esc(o.errors?.workflows || 'GitHub did not answer')}. The ping and the
+            canon archive may still be running — this panel just cannot see them.</div>
+        </div>`;
+    }
+    const stateTag = (r) => {
+      if (r.error) return '<span class="tag blood">unreadable</span>';
+      const c = r.conclusion || r.status || 'unknown';
+      if (c === 'success') return '<span class="tag acid">success</span>';
+      if (c === 'failure' || c === 'timed_out' || c === 'cancelled')
+        return `<span class="tag blood">${esc(c)}</span>`;
+      if (r.status && r.status !== 'completed')
+        return `<span class="tag">${esc(r.status)}</span>`;
+      return `<span class="tag">${esc(c)}</span>`;
+    };
+    const bad = runs.filter((r) => r.error ||
+      ['failure', 'timed_out', 'cancelled'].includes(r.conclusion));
+    const stale = runs.filter((r) => {
+      if (!r.updated_at) return false;
+      const age = (Date.now() - new Date(r.updated_at).getTime()) / 3600000;
+      return r.name === 'keep-alive' ? age > 1 : age > 3;
+    });
+    return `
+      <div class="block">
+        <h3>automation <em>github actions</em></h3>
+        ${bad.length ? `<div class="note bad"><b>${bad.map((r) => esc(r.name)).join(', ')}
+          ${bad.length > 1 ? 'are' : 'is'} failing.</b>
+          ${bad.some((r) => r.name === 'keep-alive')
+            ? 'The Render deck can fall asleep without the 5-minute ping.'
+            : 'Round canon prints may not be archived.'}
+          Open the run link below for the log.</div>` : ''}
+        ${stale.length ? `<div class="note warn"><b>No recent run for
+          ${stale.map((r) => esc(r.name)).join(', ')}.</b> Cron jobs stop on their own
+          after 60 days without repository activity, and a failed run stops the next
+          scheduled one until it is re-enabled.</div>` : ''}
+        <div class="scroll"><table class="tbl"><thead><tr>
+          <th>job</th><th>state</th><th>last run</th><th>run</th></tr></thead><tbody>
+          ${runs.map((r) => `<tr>
+            <td>${esc(r.name)}<div class="dim" style="font-size:8px">${esc(r.job || '')}</div></td>
+            <td>${stateTag(r)}</td>
+            <td class="dim">${r.updated_at ? when(r.updated_at, false) : '--'}</td>
+            <td class="dim">${r.html_url
+              ? `<a href="${esc(r.html_url)}" target="_blank" rel="noreferrer">#${r.number ?? '?'} <span>↗</span></a>`
+              : esc(r.error || '--')}</td></tr>`).join('')}
+        </tbody></table></div>
+        <div class="hint">Read from <b>${esc(o.repo || 'the repo')}</b> every 60 seconds.
+          A red row means the scheduled job itself failed, not the deck request.</div>
+      </div>`;
   },
 
   /* ---------------------------------------------------------------- uplink */

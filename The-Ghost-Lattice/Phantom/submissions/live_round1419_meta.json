@@ -1,0 +1,26 @@
+{
+  "model": "phantom-ridge-readout",
+  "alpha": 1000.0,
+  "features": 100,
+  "readout_rows": 2400,
+  "readout_eras": 120,
+  "live_era": "2026-12-11",
+  "live_era_age_days": 3,
+  "round": 1419,
+  "weight_norm": 0.040920186787843704,
+  "checks": {
+    "rows": 7010,
+    "unique_tickers": 7010,
+    "signal_min": 0.00014263,
+    "signal_max": 0.99985737,
+    "signal_std": 0.288633957049367,
+    "no_nan": true,
+    "example_tickers": 7010,
+    "only_in_submission": 0,
+    "only_in_example": 0,
+    "signal_correlation_to_example": 0.028721001029149287
+  },
+  "written_utc": "2026-12-14T11:52:55.443528+00:00",
+  "source_snapshot": "C:\\Users\\Heylel Yaka\\Desktop\\GRIMOIRE\\Edge-Of-Chaos\\data\\Numerai\\v6.0\\live.parquet",
+  "submission_id": "ed8cf35a-ca4d-4211-a1b1-3fdcb09fd95a"
+}
