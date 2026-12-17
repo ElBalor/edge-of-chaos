@@ -512,13 +512,17 @@ already closed.
 | 1414 | `live_round1414.csv` | 7,023 | +0.0331 |
 | 1418 | `live_round1418.csv` | 7,011 | +0.0275 |
 | 1419 | `live_round1419.csv` | 7,010 | +0.0287 |
+| 1421 | `live_round1421.csv` | 7,036 | +0.0236 |
 
 Round 1412 was submitted as `c2e3b542-983a-4258-9b50-ab4cf471bd2e`, round 1414
 as `721fa89a-8678-4fc4-8958-6326da710007` (7,023 tickers) and round 1418 as
 `live_round1418.csv` (7,011 tickers, live era 2026-12-10). Round 1419 was
 written from live era 2026-12-11 (7,010 tickers) and uploaded as submission id
 `ed8cf35a-ca4d-4211-a1b1-3fdcb09fd95a`; its meta file is
-`submissions/live_round1419_meta.json`. Canonical scoring for
+`submissions/live_round1419_meta.json`. Round 1421 was written from live era
+2026-12-15 (7,036 tickers, matching the example universe) and uploaded on
+2026-12-17 as submission id `08b647df-fbf6-429c-9f23-2dc2b7355e8e`; its meta
+file is `submissions/live_round1421_meta.json`. Canonical scoring for
 1412 runs 2026-12-09 to 2027-03-02, so its definitive number lands in March; the
 first interim CORR appears a few days after close.
 
@@ -692,6 +696,8 @@ the family rather than helping it.
   (fit to 2022-12-31, 104 scored eras), with the paired lattice-vs-ridge test.
 - `submissions/live_round1419.csv` + `live_round1419_meta.json` — round 1419
   export, uploaded 2026-12-14 (submission id `ed8cf35a-…`).
+- `submissions/live_round1421.csv` + `live_round1421_meta.json` — round 1421
+  export, uploaded 2026-12-17 (submission id `08b647df-…`).
 - `run_phantom_numerai_eval.py` / `numerai_v6_phantom_eval.json` — Numerai
   60-era eval, projection ON vs OFF, CWMM*/FNC.
 - `fetch_numerai_data.py` — refresh `live.parquet` and validation vintages from
