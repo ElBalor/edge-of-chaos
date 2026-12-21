@@ -1,6 +1,6 @@
 {
   "model": "cfcff807-6e50-440e-be50-74b52758054c",
-  "updated_utc": "2026-12-18T20:26:26.188392+00:00",
+  "updated_utc": "2026-12-21T18:49:06.055451+00:00",
   "source": "api-tournament.numer.ai/submission_scores",
   "note": "First canon print per round, archived by track_canon.py.",
   "rounds": {
@@ -118,6 +118,29 @@
         }
       },
       "first_print_at": "2026-12-18T00:00:00+00:00"
+    },
+    "1420": {
+      "metrics": {
+        "canon_neutral_bmc": {
+          "value": -0.0060504280519965105,
+          "percentile": 0.22100780695528743,
+          "day": 1,
+          "first_print_at": "2026-12-21T00:00:00+00:00"
+        },
+        "canon_neutral_corr": {
+          "value": -0.006022702909633393,
+          "percentile": 0.0745209368346345,
+          "day": 1,
+          "first_print_at": "2026-12-21T00:00:00+00:00"
+        },
+        "canon_neutral_mmc": {
+          "value": -0.005663547099231538,
+          "percentile": 0.14875798438608942,
+          "day": 1,
+          "first_print_at": "2026-12-21T00:00:00+00:00"
+        }
+      },
+      "first_print_at": "2026-12-21T00:00:00+00:00"
     }
   }
 }
