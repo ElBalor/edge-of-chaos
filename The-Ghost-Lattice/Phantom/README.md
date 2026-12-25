@@ -487,6 +487,32 @@ rather than a tuned optimum: L=12 +0.0414, L=16 +0.0420, L=20 +0.0414.
 Files: `cross_lattice.py`, `run_cross_lattice_eval.py`,
 `sweep_cross_lattice.py`, `probe_rank_quad.py`, `probe_rankquad_alpha.py`.
 
+## Readout standardisation: the CP28 fix (2026-12-24)
+
+The live CP28 readout was fit on raw gauge-invariant features without column
+scaling. The 10,092 features do not share one variance, so the ridge penalty
+was uneven. The live scores were near zero and slightly negative. Fitting the
+same CP28 features after column standardisation (readout mean/std) fixed the
+fold result.
+
+Fold check: 320-ticker oven, 32 sampled rows per labeled era, fit on the last
+17 labeled eras (544 rows) before each test window, test on the next 17 labeled
+eras, `target_jupiter_60`, alpha 1000, projection off. All rows use the same
+sample and the same test eras.
+
+| readout | 2025 May-Aug | 2026 Jan-Apr | 2026 May-Aug |
+|---|---|---|---|
+| raw ridge baseline (100 features) | +0.0976 | +0.0818 | +0.0861 |
+| CP28, raw features (old live path) | -0.0706 | +0.1293 | +0.0246 |
+| CP28, column-standardised features | **+0.0574** | **+0.1367** | **+0.1846** |
+
+A second sample with 40 rows/era gave +0.0010 / +0.1172 / +0.1106 at alpha
+1000. The improvement is not uniform across every fold, but standardisation
+removed the negative folds and made the recent folds clearly positive. Live
+`generate_round1409.py --refit` now standardises the CP28 features and applies
+the same readout statistics to the live rows. Round 1427 was resubmitted with
+this readout.
+
 ## Live submission
 
 Three scripts, in order. `fetch_numerai_data.py --live` refreshes `live.parquet`
@@ -505,6 +531,21 @@ The writer refuses a live snapshot older than 7 days. That gate exists because
 the previous path had no such check and shipped a file for a round that had
 already closed.
 
+The second live slot is the CP28 model. `generate_round1409.py --refit` builds
+`submissions/phantom_round<N>.csv`, standardises the 10,092 CP28 features with
+the readout mean/std, checks ticker coverage and writes the meta file. Upload
+it to the phantom model id. Latest phantom slots:
+
+- round 1424: `phantom_round1424.csv`, 7,022 rows, id `6c9685c6-…`
+- round 1427: `phantom_round1427.csv`, 7,009 rows, id `278ee923-…`
+  (resubmitted with the standardised CP28 readout)
+- round 1428: `phantom_round1428.csv`, 7,000 rows, id `c724e9f7-…`
+  (standardised CP28 readout)
+
+The other live slot (`starlabxai`) is the plain ridge readout on 100 raw
+features. No old tanh Ghost-Lattice is in a live slot right now; the live
+pair is CP28 and the ridge baseline.
+
 | round | file | tickers | Spearman vs example |
 |---|---|---|---|
 | 1409 | `phantom_round1409.csv` | 7,055 | +0.0563 (4.4 sd above chance) |
@@ -513,6 +554,7 @@ already closed.
 | 1418 | `live_round1418.csv` | 7,011 | +0.0275 |
 | 1419 | `live_round1419.csv` | 7,010 | +0.0287 |
 | 1421 | `live_round1421.csv` | 7,036 | +0.0236 |
+| 1428 | `live_round1428.csv` | 7,000 | +0.0200 |
 
 Round 1412 was submitted as `c2e3b542-983a-4258-9b50-ab4cf471bd2e`, round 1414
 as `721fa89a-8678-4fc4-8958-6326da710007` (7,023 tickers) and round 1418 as
@@ -698,6 +740,12 @@ the family rather than helping it.
   export, uploaded 2026-12-14 (submission id `ed8cf35a-…`).
 - `submissions/live_round1421.csv` + `live_round1421_meta.json` — round 1421
   export, uploaded 2026-12-17 (submission id `08b647df-…`).
+- `submissions/phantom_round1427.csv` + `phantom_round1427_meta.json` — round
+  1427 CP28 export with standardised readout, submitted 2026-12-24
+  (submission id `278ee923-…`).
+- `submissions/phantom_round1428.csv` + `phantom_round1428_meta.json` — round
+  1428 CP28 export with standardised readout, submitted 2026-12-25
+  (submission id `c724e9f7-…`).
 - `run_phantom_numerai_eval.py` / `numerai_v6_phantom_eval.json` — Numerai
   60-era eval, projection ON vs OFF, CWMM*/FNC.
 - `fetch_numerai_data.py` — refresh `live.parquet` and validation vintages from
@@ -717,6 +765,11 @@ the family rather than helping it.
 
 - `code/` (main branch) is untouched and remains functional.
 - `Phantom/` is the home of the final new Ghost-Lattice: state builder, exact
-  permutation gate, submission pipeline and the 1412 / 1414 / 1418 exports.
-  Round 1418 was written 2026-12-12 for the round closing 12:00 UTC that day;
-  rounds 1412-1414 carry canon prints, 1418 awaits its first one.
+  permutation gate, submission pipeline and the live exports. The CP28 slot is
+  now standardised after the fit (round 1427). Rounds 1412-1414 carry canon
+  prints; the standardised CP28 score will print after round 1427 resolves.
+
+## Submission policy
+
+See `SUBMISSION_POLICY.md`. Every open round gets two submissions:
+starlabxai (ridge) and phantom (CP28). Never submit only one.

@@ -1,12 +1,14 @@
 name: keep-alive
 
 # Render's free plan spins a web service down after ~15 minutes without
-# traffic, and the next visitor then waits 30-60 s for a cold boot. A ping
-# every 5 minutes keeps the deck warm; 5 minutes is also GitHub's minimum
-# schedule granularity, so this is the tightest loop available for free.
+# traffic, and the next visitor then waits 30-60 s for a cold boot or sees
+# Render's loading screen. GitHub's shortest cron (*/5) can be delayed for
+# hours, so a short ping run is not enough. This job stays alive for about
+# 5h30m, pings /api/health every 4 minutes, and dispatches the next run before
+# it exits. The next run waits in the concurrency queue and starts with no gap.
 #
-# Note: scheduled workflows are disabled automatically after 60 days without
-# repository activity, so any commit resets that clock.
+# Render gives 750 free instance hours per month. One always-warm service uses
+# about 730-744 hours, so keep exactly one service on this loop.
 
 on:
   schedule:
@@ -19,6 +21,10 @@ on:
       - ".github/workflows/keep-alive.yml"
   workflow_dispatch:
 
+permissions:
+  actions: write
+  contents: read
+
 concurrency:
   group: keep-alive
   cancel-in-progress: false
@@ -26,22 +32,34 @@ concurrency:
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 360
     steps:
-      - name: Ping /api/health
+      - name: Keep the deck awake and hand off
         env:
           SITE: https://edge-of-chaos.onrender.com
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           set -u
-          code=000
-          for attempt in 1 2 3; do
+          end=$(( $(date +%s) + 5*3600 + 30*60 ))
+          while [ "$(date +%s)" -lt "$end" ]; do
             code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 "$SITE/api/health" || echo 000)
-            echo "attempt $attempt -> HTTP $code"
-            [ "$code" = "200" ] && break
-            sleep 15
+            echo "$(date -u +%FT%TZ) health -> HTTP $code"
+            sleep 240
           done
-          if [ "$code" != "200" ]; then
-            echo "::error::health check returned $code (site cold or down)"
-            exit 1
-          fi
-          echo "deck is awake"
+
+          echo "$(date -u +%FT%TZ) handing off to the next keep-alive run"
+          for attempt in 1 2 3; do
+            if curl -fsS -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$REPO/actions/workflows/keep-alive.yml/dispatches" \
+              -d '{"ref":"main"}'; then
+              echo "next run dispatched"
+              exit 0
+            fi
+            echo "dispatch attempt $attempt failed"
+            sleep 20
+          done
+          echo "::error::could not dispatch the next keep-alive run"
+          exit 1

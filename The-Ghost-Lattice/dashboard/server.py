@@ -82,7 +82,7 @@ GITHUB_REPO = os.environ.get("GL_GITHUB_REPO", "ElBalor/edge-of-chaos").strip()
 GITHUB_TOKEN = os.environ.get("GL_GITHUB_TOKEN", "").strip()
 WORKFLOWS = (
     {"file": "keep-alive.yml", "name": "keep-alive",
-     "job": "pings /api/health every 5 minutes"},
+     "job": "pings /api/health every 4 minutes and hands off the next run"},
     {"file": "canon-watch.yml", "name": "canon-watch",
      "job": "archives each round's first canon print"},
 )

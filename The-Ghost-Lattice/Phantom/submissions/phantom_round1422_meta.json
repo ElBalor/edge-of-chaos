@@ -1,0 +1,41 @@
+{
+  "model": "phantom-cp28-multiscale",
+  "round": 1422,
+  "projection": false,
+  "alpha": 1000.0,
+  "features": 100,
+  "window": 5,
+  "readout_rows": 1020,
+  "readout_eras": [
+    "2026-05-01",
+    "2026-11-20"
+  ],
+  "live_era": "2026-12-16",
+  "live_rows": 7025,
+  "checks": {
+    "rows": 7025,
+    "unique_tickers": 7025,
+    "no_duplicates": true,
+    "no_nan": true,
+    "signal_min": 0.00014234875444839857,
+    "signal_max": 1.0,
+    "in_unit_interval": true,
+    "example_tickers": 7025,
+    "only_in_submission": 0,
+    "only_in_example": 0
+  },
+  "reconstructed": true,
+  "model_path": "phantom-cp28-multiscale (refit)",
+  "params": {
+    "refit": true,
+    "readout_rows_requested": 1020,
+    "readout_rows_used": 680,
+    "readout_cap": 40,
+    "readout_seed": 28
+  },
+  "written_utc": "2026-12-18T00:14:39.723635+00:00",
+  "seconds": 59.4,
+  "submission_id": "e13565a0-0947-4e7f-b52c-8f885458d69b",
+  "model_id": "e0fb9591-2169-4c2a-8644-1df5f576da09",
+  "model_slot": "phantom"
+}

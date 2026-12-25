@@ -1,0 +1,133 @@
+{
+  "models": {
+    "starlabxai": {
+      "model_id": "cfcff807-6e50-440e-be50-74b52758054c",
+      "architecture": "phantom-ridge-readout"
+    },
+    "phantom": {
+      "model_id": "e0fb9591-2169-4c2a-8644-1df5f576da09",
+      "architecture": "phantom-cp28-multiscale (projection off)"
+    }
+  },
+  "submissions": [
+    {
+      "round": 1412,
+      "model": "starlabxai",
+      "file": "live_round1412.csv",
+      "submission_id": "c2e3b542-983a-4258-9b50-ab4cf471bd2e",
+      "live_era": "2026-12-02",
+      "rows": 7022,
+      "status": "submitted"
+    },
+    {
+      "round": 1414,
+      "model": "starlabxai",
+      "file": "live_round1414.csv",
+      "submission_id": "721fa89a-8678-4fc4-8958-6326da710007",
+      "live_era": "2026-12-04",
+      "rows": 7023,
+      "status": "submitted"
+    },
+    {
+      "round": 1418,
+      "model": "starlabxai",
+      "file": "live_round1418.csv",
+      "submission_id": "eac57ff8-8036-495c-a794-c026be4e0175",
+      "live_era": "2026-12-10",
+      "rows": 7011,
+      "status": "submitted"
+    },
+    {
+      "round": 1419,
+      "model": "starlabxai",
+      "file": "live_round1419.csv",
+      "submission_id": "ed8cf35a-ca4d-4211-a1b1-3fdcb09fd95a",
+      "live_era": "2026-12-11",
+      "rows": 7010,
+      "status": "submitted"
+    },
+    {
+      "round": 1421,
+      "model": "starlabxai",
+      "file": "live_round1421.csv",
+      "submission_id": "08b647df-fbf6-429c-9f23-2dc2b7355e8e",
+      "live_era": "2026-12-15",
+      "rows": 7036,
+      "status": "submitted"
+    },
+    {
+      "round": 1422,
+      "model": "phantom",
+      "file": "phantom_round1422.csv",
+      "submission_id": "e13565a0-0947-4e7f-b52c-8f885458d69b",
+      "live_era": "2026-12-16",
+      "rows": 7025,
+      "status": "submitted"
+    },
+    {
+      "round": 1422,
+      "model": "starlabxai",
+      "file": "live_round1421.csv (reused by Numerai)",
+      "submission_id": "see 1421",
+      "live_era": "2026-12-16",
+      "rows": 7025,
+      "status": "submitted"
+    },
+    {
+      "round": 1424,
+      "model": "starlabxai",
+      "file": "live_round1424.csv",
+      "submission_id": "12aeaf05-feb5-4903-8c9b-45db744d698f",
+      "live_era": "2026-12-18",
+      "rows": 7022,
+      "status": "submitted"
+    },
+    {
+      "round": 1424,
+      "model": "phantom",
+      "file": "phantom_round1424.csv",
+      "submission_id": "6c9685c6-00d4-4c97-a26c-2bd72e02e0a2",
+      "live_era": "2026-12-18",
+      "rows": 7022,
+      "status": "submitted"
+    },
+    {
+      "round": 1427,
+      "model": "starlabxai",
+      "file": "live_round1427.csv",
+      "submission_id": "b6685704-73b2-4eb3-95dc-7847633c884e",
+      "live_era": "2026-12-23",
+      "rows": 7009,
+      "status": "submitted"
+    },
+    {
+      "round": 1427,
+      "model": "phantom",
+      "file": "phantom_round1427.csv",
+      "submission_id": "278ee923-be2c-4451-9a9d-16338a9f229d",
+      "live_era": "2026-12-23",
+      "rows": 7009,
+      "status": "submitted",
+      "note": "standardised CP28 readout"
+    },
+    {
+      "round": 1428,
+      "model": "starlabxai",
+      "file": "live_round1428.csv",
+      "submission_id": "c21834ed-4df0-4d51-bd72-ea6fe9f82b5a",
+      "live_era": "2026-12-24",
+      "rows": 7000,
+      "status": "submitted"
+    },
+    {
+      "round": 1428,
+      "model": "phantom",
+      "file": "phantom_round1428.csv",
+      "submission_id": "c724e9f7-fff6-4bfc-a03c-c59ab4b78dc3",
+      "live_era": "2026-12-24",
+      "rows": 7000,
+      "status": "submitted",
+      "note": "standardised CP28 readout"
+    }
+  ]
+}
