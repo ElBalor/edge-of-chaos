@@ -90,7 +90,25 @@ WORKFLOWS = (
 USERNAME = os.environ.get("NUMERAI_USERNAME", "starlabxai").strip()
 MODEL_ID = os.environ.get(
     "NUMERAI_MODEL_ID", "cfcff807-6e50-440e-be50-74b52758054c")
+PHANTOM_MODEL_ID = os.environ.get(
+    "NUMERAI_PHANTOM_MODEL_ID", "e0fb9591-2169-4c2a-8644-1df5f576da09")
 os.environ.setdefault("NUMERAI_MODEL_ID", MODEL_ID)
+
+# Every model slot we submit to.  The deck shows each slot's submission and
+# score for every round.
+MODELS = (
+    {"key": "starlabxai", "name": "starlabxai", "model_id": MODEL_ID,
+     "architecture": "phantom-ridge-readout"},
+    {"key": "phantom", "name": "phantom", "model_id": PHANTOM_MODEL_ID,
+     "architecture": "phantom-cp28-multiscale (projection off)"},
+)
+
+
+def _model_by_key(key: Optional[str]) -> Optional[Dict[str, str]]:
+    for m in MODELS:
+        if m["key"] == key:
+            return m
+    return None
 
 STARTED = time.time()
 
@@ -236,6 +254,7 @@ def config() -> JSONResponse:
     return JSONResponse({
         "username": USERNAME or None,
         "model_id": MODEL_ID,
+        "models": [dict(m) for m in MODELS],
         "authenticated": has_auth(),
         "upload_enabled": upload_enabled(),
         "upload_token_required": bool(os.environ.get("GL_UPLOAD_TOKEN")),
@@ -521,16 +540,126 @@ def _round_status(r: Dict[str, Any], now: datetime) -> str:
     return "scoring"
 
 
-def _submission_files_by_round() -> Dict[int, Dict[str, Any]]:
+def _submission_log() -> List[Dict[str, Any]]:
+    path = SUBMISSIONS / "submission_log.json"
+    if not path.exists():
+        return []
     try:
-        rows = _api().get_submission_filenames(8, model_id=MODEL_ID)
+        data = json.loads(path.read_text(encoding="utf-8"))
     except Exception:
-        return {}
+        return []
+    return data.get("submissions") or []
+
+
+def _log_files_by_round() -> Dict[str, Dict[int, Dict[str, Any]]]:
+    out: Dict[str, Dict[int, Dict[str, Any]]] = {m["key"]: {} for m in MODELS}
+    for row in _submission_log():
+        key = str(row.get("model") or "").strip()
+        if key not in out:
+            continue
+        try:
+            number = int(row.get("round") or 0)
+        except (TypeError, ValueError):
+            continue
+        if not number:
+            continue
+        out[key][number] = {
+            "filename": row.get("file"),
+            "round": number,
+            "model": key,
+            "submission_id": row.get("submission_id"),
+            "live_era": row.get("live_era"),
+            "source": "log",
+        }
+    return out
+
+
+def _all_submission_files_by_round() -> Dict[str, Dict[int, Dict[str, Any]]]:
+    out: Dict[str, Dict[int, Dict[str, Any]]] = {m["key"]: {} for m in MODELS}
+    api = _api()
+    for m in MODELS:
+        try:
+            rows = api.get_submission_filenames(8, model_id=m["model_id"])
+        except Exception:
+            rows = []
+        for r in rows or []:
+            n = int(r.get("round_num") or 0)
+            if n:
+                out[m["key"]][n] = {
+                    "filename": r.get("filename"),
+                    "round": n,
+                    "model": m["key"],
+                    "source": "numerai",
+                }
+    # The local submission log knows our uploads even before Numerai's
+    # filename list refreshes.
+    log = _log_files_by_round()
+    for key, rounds in log.items():
+        for n, entry in rounds.items():
+            base = out[key].get(n) or {}
+            merged = {**base, **entry}
+            if base.get("filename"):
+                merged["numerai_filename"] = base["filename"]
+            # Our own log names the fresh upload; Numerai's filename list lags
+            # behind and still shows the previous round's file for a while.
+            if not entry.get("filename") or "reused" in str(entry.get("filename")):
+                if base.get("filename"):
+                    merged["filename"] = base["filename"]
+            out[key][n] = merged
+    return out
+
+
+def _latest_metrics_by_round(rows: List[Dict[str, Any]]) -> Dict[int, Dict[str, Any]]:
     out: Dict[int, Dict[str, Any]] = {}
-    for r in rows or []:
-        n = int(r.get("round_num") or 0)
-        if n:
-            out[n] = {"filename": r.get("filename"), "round": n}
+    for r in rows:
+        n = int(r.get("roundNumber") or 0)
+        value = _num(r.get("value"))
+        if not n or value is None:
+            continue
+        out.setdefault(n, {})[str(r.get("displayName"))] = {
+            "value": value,
+            "percentile": _num(r.get("percentile")),
+            "day": r.get("day"),
+            "date": _iso(r.get("date")),
+            "submission_id": r.get("submissionId"),
+        }
+    return out
+
+
+def _models_summary(number: int) -> List[Dict[str, Any]]:
+    all_files = cached("files_by_round", 180, _all_submission_files_by_round)
+    out: List[Dict[str, Any]] = []
+    for m in MODELS:
+        key = m["key"]
+        entry: Dict[str, Any] = {
+            "key": key,
+            "name": m["name"],
+            "model_id": m["model_id"],
+            "architecture": m["architecture"],
+            "file": (all_files.get(key) or {}).get(number),
+            "scores": [],
+            "submitted": bool((all_files.get(key) or {}).get(number)),
+        }
+        try:
+            rows = _model_scores(m["model_id"])
+        except Exception:
+            rows = []
+        latest: Dict[str, Dict[str, Any]] = {}
+        for r in rows:
+            if int(r.get("roundNumber") or 0) == number:
+                value = _num(r.get("value"))
+                if value is not None:
+                    latest[str(r.get("displayName"))] = {
+                        "field": str(r.get("displayName")),
+                        "value": value,
+                        "percentile": _num(r.get("percentile")),
+                        "day": r.get("day"),
+                        "date": _iso(r.get("date")),
+                        "submission_id": r.get("submissionId"),
+                    }
+        entry["scores"] = [latest[k] for k in sorted(latest)]
+        entry["submitted"] = entry["submitted"] or bool(latest)
+        out.append(entry)
     return out
 
 
@@ -545,20 +674,24 @@ def rounds(limit: int = Query(14, ge=1, le=40)) -> JSONResponse:
 
     now = datetime.now(timezone.utc)
     try:
-        files = cached("files_by_round", 180, _submission_files_by_round)
+        files = cached("files_by_round", 180, _all_submission_files_by_round)
     except Exception:
         files = {}
 
     # Round-level score metadata comes from our own submission rows.
     meta_by_round: Dict[int, Dict[str, Any]] = {}
-    try:
-        for row in cached("all_scores", 180, _all_scores_raw):
+    scores_by_model: Dict[str, Dict[int, Dict[str, Any]]] = {}
+    for m in MODELS:
+        try:
+            rows = _model_scores(m["model_id"])
+        except Exception:
+            rows = []
+        scores_by_model[m["key"]] = _latest_metrics_by_round(rows)
+        for row in rows:
             n = int(row.get("roundNumber") or 0)
             entry = meta_by_round.setdefault(n, {"score_time": None})
             if row.get("roundScoreTime"):
                 entry["score_time"] = row["roundScoreTime"]
-    except Exception:
-        pass
 
     current = {}
     try:
@@ -580,7 +713,15 @@ def rounds(limit: int = Query(14, ge=1, le=40)) -> JSONResponse:
             "resolved": bool(r.get("resolvedGeneral")),
             "status": _round_status(r, now),
             "configs": [_slim_config(c) for c in (r.get("roundScoreConfigs") or [])],
-            "submission": files.get(number),
+            "submission": (files.get("starlabxai") or {}).get(number),
+            "submissions": {
+                m["key"]: (files.get(m["key"]) or {}).get(number)
+                for m in MODELS
+            },
+            "scores_by_model": {
+                m["key"]: (scores_by_model.get(m["key"]) or {}).get(number) or {}
+                for m in MODELS
+            },
         }
         if entry["score_time"] is None and number == current.get("round"):
             entry["score_time"] = _iso(current.get("score_time"))
@@ -597,28 +738,42 @@ def rounds(limit: int = Query(14, ge=1, le=40)) -> JSONResponse:
 # Scores
 # ---------------------------------------------------------------------------
 
-def _all_scores_raw() -> List[Dict[str, Any]]:
-    return _jsonable(_api().submission_scores(MODEL_ID))
+def _all_scores_raw(model_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    return _jsonable(_api().submission_scores(model_id or MODEL_ID) or [])
+
+
+def _model_scores(model_id: str) -> List[Dict[str, Any]]:
+    return cached(f"all_scores:{model_id}", 180,
+                  lambda: _all_scores_raw(model_id))
 
 
 def _scores_payload(number: Optional[int] = None,
-                    live: bool = False) -> Dict[str, Any]:
+                    live: bool = False,
+                    model_id: Optional[str] = None) -> Dict[str, Any]:
+    mid = model_id or MODEL_ID
     # Live readers poll; keep their view fresh without hammering Numerai.
     ttl = 25 if live else 180
-    return cached(f"scores:{number}", ttl, lambda: _scores_payload_uncached(number))
+    return cached(f"scores:{mid}:{number}", ttl,
+                  lambda: _scores_payload_uncached(number, mid))
 
 
-def _scores_payload_uncached(number: Optional[int]) -> Dict[str, Any]:
+def _scores_payload_uncached(number: Optional[int],
+                             model_id: Optional[str] = None) -> Dict[str, Any]:
     api = _api()
-    rows = _all_scores_raw()
+    model_id = model_id or MODEL_ID
+    model = next((m for m in MODELS if m["model_id"] == model_id), MODELS[0])
+    rows = _model_scores(model_id)
+    all_files = cached("files_by_round", 180, _all_submission_files_by_round)
+    model_files = all_files.get(model["key"]) or {}
 
     rounds_seen = sorted({int(r.get("roundNumber") or 0) for r in rows
                           if r.get("roundNumber")})
     if number is None:
         number = max(
             set(rounds_seen)
+            | set(model_files)
             | {int(r.get("round_num") or 0)
-               for r in (api.get_submission_filenames(8, model_id=MODEL_ID) or [])}
+               for r in (api.get_submission_filenames(8, model_id=model_id) or [])}
         )
     number = int(number)
 
@@ -677,7 +832,10 @@ def _scores_payload_uncached(number: Optional[int]) -> Dict[str, Any]:
             pass
 
     return {
-        "model": MODEL_ID,
+        "model": model_id,
+        "model_key": model["key"],
+        "model_name": model["name"],
+        "models": _models_summary(number),
         "round": number,
         "closed": bool(close and datetime.now(timezone.utc) >= close),
         "round_resolved": bool(listing.get("resolvedGeneral")) if listing else None,
@@ -716,9 +874,12 @@ def _scores_payload_uncached(number: Optional[int]) -> Dict[str, Any]:
 
 @app.get("/api/scores")
 def scores(round: Optional[int] = Query(None),
-           live: bool = Query(False)) -> JSONResponse:
+           live: bool = Query(False),
+           model: Optional[str] = Query(None)) -> JSONResponse:
     try:
-        return JSONResponse(_scores_payload(round, live=live))
+        chosen = _model_by_key(model)
+        model_id = chosen["model_id"] if chosen else MODEL_ID
+        return JSONResponse(_scores_payload(round, live=live, model_id=model_id))
     except Exception as exc:  # network / auth / schema drift
         return JSONResponse({"error": str(exc)[:400]}, status_code=502)
 

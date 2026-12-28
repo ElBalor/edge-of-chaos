@@ -670,13 +670,38 @@ const RENDERERS = {
       return { html: `<div class="note bad">round ledger unreachable: ${esc(state.rounds.error)}</div>` };
     }
     const sel = all.find((r) => r.number === state.selectedRound) || all[0] || {};
-    const list = all.map((r) => `
+    const fieldOf = (scores, name) => (scores || []).find((s) => s.field === name);
+    const modelTable = (subs, byModel) => {
+      const keys = [...new Set([...Object.keys(subs || {}), ...Object.keys(byModel || {})])];
+      const rows = keys.map((k) => {
+        const f = (subs || {})[k];
+        const m = (byModel || {})[k] || {};
+        const mmc = m.canon_neutral_mmc || m.neutral_mmc;
+        return `<tr><td>${esc(k)}</td>
+          <td class="dim">${esc(f?.filename || 'no file')}</td>
+          <td class="${cls(m.corr_w_meta_model?.value)}">${fmt(m.corr_w_meta_model?.value, 4)}</td>
+          <td class="${cls(m.cwbm?.value)}">${fmt(m.cwbm?.value, 4)}</td>
+          <td class="${cls(mmc?.value)}">${fmt(mmc?.value, 4)}</td></tr>`;
+      }).join('');
+      return rows || '<tr><td colspan="5" class="dim">no model data</td></tr>';
+    };
+    const list = all.map((r) => {
+      const subs = r.submissions || (r.submission ? { starlabxai: r.submission } : {});
+      const byModel = r.scores_by_model || {};
+      const lines = Object.keys(subs).map((k) => {
+        const m = byModel[k] || {};
+        const tail = m.corr_w_meta_model || m.cwbm
+          ? ` · meta ${fmt(m.corr_w_meta_model?.value, 4)} · cwbm ${fmt(m.cwbm?.value, 4)}`
+          : '';
+        return `<div class="t">${esc(k)} · ${esc(subs[k]?.filename || 'no file')}${tail}</div>`;
+      }).join('') || '<div class="t">no file</div>';
+      return `
       <div class="round-item ${r.number === sel.number ? 'sel' : ''}" data-round="${r.number}">
         <div><div class="n">${r.number}</div>
           <div class="t">${esc(when(r.close_time, false))}</div></div>
-        <div style="text-align:right">${tag(r.status, statusTone(r.status))}
-          <div class="t">${r.submission ? esc(r.submission.filename) : 'no file'}</div></div>
-      </div>`).join('');
+        <div style="text-align:right">${tag(r.status, statusTone(r.status))}${lines}</div>
+      </div>`;
+    }).join('');
 
     const cfg = (sel.configs || []);
     const payout = cfg.filter((c) => c.isPayout);
@@ -702,7 +727,10 @@ const RENDERERS = {
           <div class="k">scores begin</div><div class="v">${when(sel.score_time)}</div>
           <div class="k">resolves</div><div class="v">${when(sel.resolve_time)}</div>
           <div class="k">data datestamp</div><div class="v">${sel.data_datestamp ?? '--'}</div>
-          <div class="k">our file</div><div class="v">${esc(sel.submission?.filename || 'none uploaded')}</div>
+        </div>
+        <div class="scroll" style="margin-top:8px">
+          <table class="tbl"><thead><tr><th>model</th><th>file</th><th>meta corr</th><th>cwbm</th><th>mmc</th></tr></thead>
+          <tbody>${modelTable(sel.submissions, sel.scores_by_model)}</tbody></table>
         </div>
         <div class="btn-row" style="margin-top:10px">
           <button class="btn ghost" id="btn-round-scores">load score series</button>
@@ -846,7 +874,9 @@ const RENDERERS = {
   /* ---------------------------------------------------------------- scores */
   scores() {
     const d = state.scores;
-    const rounds = (state.rounds?.rounds || []).filter((r) => r.submission || ['scoring', 'resolved'].includes(r.status));
+    const rounds = (state.rounds?.rounds || []).filter((r) => r.submission
+      || Object.values(r.submissions || {}).some(Boolean)
+      || ['scoring', 'resolved'].includes(r.status));
     const options = rounds.map((r) => `<option value="${r.number}" ${r.number === state.selectedRound ? 'selected' : ''}>round ${r.number} · ${r.status}</option>`).join('');
     if (!d || d.error) {
       return {
@@ -865,6 +895,7 @@ const RENDERERS = {
       ? payout.map((c) => `${plain(c.maxMultiplier, 0)} × ${shortMetric(c.displayName)}`).join(' + ')
       : '—';
     const latest = d.scores || [];
+    const fieldOf = (scores, name) => (scores || []).find((s) => s.field === name);
     const seriesNames = Object.keys(d.series || {});
     const canon = d.canon || {};
     const canonMetrics = canon.metrics || [];
@@ -899,6 +930,25 @@ const RENDERERS = {
         ${archived?.first_print_at
           ? `<br>First canon print archived ${esc(when(archived.first_print_at))} · ${Object.keys(archived.metrics || {}).length} metric(s).`
           : `<br>First canon print not archived yet${canonNear(canon) ? ' · the watcher runs every 30 min' : ''}.`}
+      </div>
+
+      <div class="block">
+        <h3>models in round ${d.round} <em>submission + latest score</em></h3>
+        <div class="scroll">
+          <table class="tbl"><thead><tr><th>model</th><th>file</th><th>meta corr</th><th>cwbm</th><th>mmc</th></tr></thead>
+          <tbody>${(d.models || []).map((m) => {
+            const find = (n) => fieldOf(m.scores, n);
+            const meta = find('corr_w_meta_model');
+            const cw = find('cwbm');
+            const mmc = find('canon_neutral_mmc') || find('neutral_mmc');
+            return `<tr><td>${esc(m.name)}</td>
+              <td class="dim">${esc(m.file?.filename || (m.submitted ? 'submitted' : 'no file'))}</td>
+              <td class="${cls(meta?.value)}">${fmt(meta?.value, 4)}</td>
+              <td class="${cls(cw?.value)}">${fmt(cw?.value, 4)}</td>
+              <td class="${cls(mmc?.value)}">${fmt(mmc?.value, 4)}</td></tr>`;
+          }).join('') || '<tr><td colspan="5" class="dim">no model data</td></tr>'}</tbody></table>
+        </div>
+        <div class="hint">Each slot is scored on its own submission. Values are the latest prints Numerai reports for round ${d.round}.</div>
       </div>
 
       ${canonMetrics.length ? `<div class="block">

@@ -20,6 +20,9 @@ services:
       # every endpoint it touches is public.
       - key: NUMERAI_MODEL_ID
         value: cfcff807-6e50-440e-be50-74b52758054c
+      # Second model slot (phantom). Shown beside starlabxai on every round.
+      - key: NUMERAI_PHANTOM_MODEL_ID
+        value: e0fb9591-2169-4c2a-8644-1df5f576da09
       # Optional. Leave unset for a read-only public deck; set both to enable
       # account panels and uploads. `sync: false` makes Render prompt for the
       # value at deploy time instead of storing it in this repository.

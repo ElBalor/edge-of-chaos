@@ -1,8 +1,12 @@
 # Ghost-Lattice × Numerai command deck
 
-A 3D telemetry deck for the Phantom model: round ledger, score canon,
+A 3D telemetry deck for our Numerai model slots (starlabxai and phantom):
+round ledger with each slot's submission and latest score, score canon,
 orthogonality gates, the live prediction file, the account, and a guarded
 uplink that can submit a CSV to Numerai. Dark, mobile-first, real data only.
+The per-round model list merges Numerai's score and filename records with
+`Phantom/submissions/submission_log.json`, so a fresh upload shows its own file
+name before Numerai's filename list refreshes.
 
 ```
 dashboard/
@@ -85,7 +89,8 @@ Environment variables:
 | --- | --- | --- |
 | `PYTHON_VERSION` | `3.11.9` | pinned |
 | `NUMERAI_USERNAME` | `starlabxai` | our row on the leaderboard |
-| `NUMERAI_MODEL_ID` | `cfcff807-6e50-440e-be50-74b52758054c` | score + submission mapping |
+| `NUMERAI_MODEL_ID` | `cfcff807-6e50-440e-be50-74b52758054c` | starlabxai score + submission mapping |
+| `NUMERAI_PHANTOM_MODEL_ID` | `e0fb9591-2169-4c2a-8644-1df5f576da09` | phantom score + submission mapping (defaults to this) |
 | `NUMERAI_PUBLIC_ID` | from your Numerai API key | account panels, uploads |
 | `NUMERAI_SECRET_KEY` | from your Numerai API key | account panels, uploads |
 | `GL_UPLOAD_TOKEN` | any long random string | gates uploads on a public URL |
