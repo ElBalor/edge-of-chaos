@@ -128,6 +128,25 @@
       "rows": 7000,
       "status": "submitted",
       "note": "standardised CP28 readout"
+    },
+    {
+      "round": 1429,
+      "model": "starlabxai",
+      "file": "live_round1429.csv",
+      "submission_id": "23ad33f8-1946-486b-ab6a-db1cb3f229c7",
+      "live_era": "2026-12-25",
+      "rows": 6989,
+      "status": "submitted"
+    },
+    {
+      "round": 1429,
+      "model": "phantom",
+      "file": "phantom_round1429.csv",
+      "submission_id": "94f2353e-b928-43f2-8fa2-f70d3bd01d5f",
+      "live_era": "2026-12-25",
+      "rows": 6989,
+      "status": "submitted",
+      "note": "standardised CP28 readout"
     }
   ]
 }
