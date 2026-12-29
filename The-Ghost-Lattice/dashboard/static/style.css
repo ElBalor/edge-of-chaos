@@ -35,8 +35,8 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 ::selection { background: rgba(57, 255, 208, 0.28); }
 
 /* ---------- stage ---------- */
-#stage { position: fixed; inset: 0; z-index: 0; }
-#stage canvas { display: block; }
+#stage { position: fixed; inset: 0; z-index: 0; touch-action: none; }
+#stage canvas { display: block; touch-action: none; }
 
 .fx {
   position: fixed; inset: 0; pointer-events: none; z-index: 1;
@@ -71,6 +71,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   gap: 18px; padding: 14px 22px 12px;
   background: linear-gradient(to bottom, rgba(3, 5, 9, 0.92), rgba(3, 5, 9, 0));
   border-bottom: 1px solid rgba(57, 255, 208, 0.1);
+  pointer-events: none;
 }
 .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .sigil {
@@ -364,6 +365,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   background: rgba(4, 8, 12, 0.88); backdrop-filter: blur(8px);
   font-size: 8.5px; letter-spacing: 1.2px; text-transform: uppercase;
   color: var(--muted); white-space: nowrap; overflow: hidden;
+  pointer-events: none;
 }
 #deadline .dl-led {
   width: 6px; height: 6px; border-radius: 50%; flex: none;
@@ -376,7 +378,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   appearance: none; cursor: pointer; border: 1px solid rgba(57, 255, 208, 0.35);
   background: rgba(57, 255, 208, 0.07); color: var(--acid);
   font-size: 7.5px; letter-spacing: 1.4px; text-transform: uppercase;
-  padding: 4px 8px;
+  padding: 4px 8px; pointer-events: auto;
 }
 .dl-btn.ghost { border-color: var(--line); background: transparent; color: var(--muted); }
 .dl-btn:hover { background: rgba(57, 255, 208, 0.14); }
@@ -458,13 +460,13 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 
 @media (max-width: 1100px) {
   /* The sheet owns the lower half; the lattice gets the air above it. */
-  #stage { bottom: auto; height: 42dvh; }
+  #stage { bottom: auto; height: 48dvh; }
   #stage::after {
     content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 90px;
     background: linear-gradient(to bottom, transparent, var(--void));
     pointer-events: none;
   }
-  #console { top: auto; bottom: 64px; left: 14px; right: 14px; width: auto; height: 58vh; }
+  #console { top: auto; bottom: 64px; left: 14px; right: 14px; width: auto; height: 60dvh; }
   #readout { display: none; }
   #ticker { display: none; }
   #rail { top: auto; bottom: 12px; left: 50%; transform: translateX(-50%); flex-direction: row; gap: 0; background: rgba(4,6,11,.9); border: 1px solid var(--line); padding: 0 4px; }
@@ -492,7 +494,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   .dl-btn { padding: 3px 6px; font-size: 7px; }
   #console {
     left: 8px; right: 8px; bottom: 58px;
-    height: 68dvh; max-height: calc(100dvh - 140px);
+    height: 60dvh; max-height: calc(100dvh - 140px);
     clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
   }
   .console-head { padding: 11px 14px 9px; }

@@ -77,6 +77,13 @@ export function createDeck(container, hooks = {}) {
   controls.minDistance = 6;
   controls.maxDistance = 64;
   controls.target.set(0, 0, 0);
+  // A panel-focus camera tween must not fight the user's drag.
+  controls.addEventListener('start', () => {
+    if (G.killTweensOf) {
+      G.killTweensOf(camera.position);
+      G.killTweensOf(controls.target);
+    }
+  });
 
   // ---------------------------------------------------------------- lights
   scene.add(new THREE.AmbientLight(0x2a3a52, 1.35));

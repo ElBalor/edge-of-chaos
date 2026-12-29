@@ -22,6 +22,7 @@ const state = {
   section: 'core',
   round: null,
   selectedRound: null,
+  modelKey: 'starlabxai',
   file: null,
   predQuery: '',
   predSort: 'desc',
@@ -72,6 +73,68 @@ const tag = (text, tone = '') => `<span class="tag ${tone}">${esc(text)}</span>`
 
 function statusTone(status) {
   return ({ open: 'acid', staking_closed: 'ember', scoring: 'violet', resolved: '' }[status] || '');
+}
+
+/* ------------------------------------------------------------------ models */
+const DEFAULT_MODELS = [
+  { key: 'starlabxai', name: 'starlabxai', architecture: 'phantom-ridge-readout' },
+  { key: 'phantom', name: 'phantom', architecture: 'phantom-cp28-multiscale (projection off)' },
+];
+
+function modelSpecs() {
+  const list = state.config?.models;
+  return Array.isArray(list) && list.length ? list : DEFAULT_MODELS;
+}
+
+function modelLabel(key) {
+  return (modelSpecs().find((m) => m.key === key) || {}).name || key;
+}
+
+function latestScoredRound(all, key) {
+  for (const r of all || []) {
+    const s = (r.scores_by_model || {})[key] || {};
+    if (Object.keys(s).length) return r;
+  }
+  return null;
+}
+
+// One row per model slot for a round, using /api/rounds data so the table still
+// works when the detailed score endpoint is slow or unavailable.
+function roundModelRows(round, all, apiModels) {
+  if (apiModels && apiModels.length) {
+    return apiModels.map((m) => {
+      const find = (name) => (m.scores || []).find((s) => s.field === name);
+      return {
+        key: m.key, name: m.name, architecture: m.architecture,
+        file: m.file, submitted: m.submitted,
+        meta: find('corr_w_meta_model'), cwbm: find('cwbm'),
+        mmc: find('canon_neutral_mmc') || find('neutral_mmc'),
+      };
+    });
+  }
+  return modelSpecs().map((spec) => {
+    const file = (round?.submissions || {})[spec.key]
+      || (spec.key === 'starlabxai' ? round?.submission : null);
+    const sc = (round?.scores_by_model || {})[spec.key] || {};
+    return {
+      key: spec.key, name: spec.name, architecture: spec.architecture,
+      file, submitted: Boolean(file),
+      meta: sc.corr_w_meta_model, cwbm: sc.cwbm,
+      mmc: sc.canon_neutral_mmc || sc.neutral_mmc,
+    };
+  });
+}
+
+function modelsTableHtml(rows) {
+  const body = rows.map((m) => `<tr class="${m.key === state.modelKey ? 'ours' : ''}">
+    <td>${esc(m.name)}</td>
+    <td class="dim">${esc(m.file?.filename || (m.submitted ? 'submitted' : 'not uploaded'))}</td>
+    <td class="${cls(m.meta?.value)}">${fmt(m.meta?.value, 4)}</td>
+    <td class="${cls(m.cwbm?.value)}">${fmt(m.cwbm?.value, 4)}</td>
+    <td class="${cls(m.mmc?.value)}">${fmt(m.mmc?.value, 4)}</td></tr>`).join('');
+  return `<div class="scroll"><table class="tbl"><thead><tr>
+    <th>model</th><th>file</th><th>meta corr</th><th>cwbm</th><th>mmc</th></tr></thead>
+    <tbody>${body || '<tr><td colspan="5" class="dim">no model data</td></tr>'}</tbody></table></div>`;
 }
 
 /* ------------------------------------------------------------------ charts */
@@ -354,18 +417,32 @@ async function loadRest() {
 
   // Prefer the newest round that has actually printed a value; fall back to
   // the newest round with a submission so the panel still says "pending".
-  const candidates = (state.rounds?.rounds || [])
-    .filter((r) => r.submission && ['scoring', 'resolved'].includes(r.status))
+  const allRounds = state.rounds?.rounds || [];
+  const candidates = allRounds
+    .filter((r) => (r.submission || Object.values(r.submissions || {}).some(Boolean))
+      && ['scoring', 'resolved'].includes(r.status))
     .map((r) => r.number);
   let fallback = null;
-  for (const n of candidates.slice(0, 3)) {
+  for (const n of candidates.slice(0, 4)) {
     try {
-      const d = await getJSON(`/api/scores?round=${n}`, 90000);
+      const d = await getJSON(`/api/scores?round=${n}&model=${encodeURIComponent(state.modelKey)}`, 90000);
       const has = (d.scores || []).some((s) => s.value != null);
       if (has) { state.scores = d; state.selectedRound = n; break; }
       fallback = fallback || d;
     } catch (err) {
       state.scores = state.scores || { error: err.message };
+    }
+  }
+  if (!state.scores || state.scores.error) {
+    const scored = allRounds.find((r) =>
+      Object.values(r.scores_by_model || {}).some((s) => Object.keys(s || {}).length));
+    if (scored) {
+      try {
+        state.scores = await getJSON(`/api/scores?round=${scored.number}&model=${encodeURIComponent(state.modelKey)}`, 90000);
+        state.selectedRound = scored.number;
+      } catch (err) {
+        state.scores = state.scores?.error ? state.scores : { error: err.message, round: scored.number };
+      }
     }
   }
   if (!state.scores && fallback) {
@@ -585,10 +662,11 @@ const RENDERERS = {
     const files = state.submissions?.files || [];
     const currentFile = files.find((f) => String(f.round) === String(state.round)) || files[0];
     const meta = state.ortho || {};
-    const latest = state.scores?.scores || [];
-    const corr = latest.find((x) => x.field === 'corr_w_meta_model');
-    const cwbm = latest.find((x) => x.field === 'cwbm');
-    const mmc = latest.find((x) => /neutral_mmc|^mmc$/.test(x.field));
+    const allRounds = state.rounds?.rounds || [];
+    const slotRows = roundModelRows(round, allRounds);
+    const scoredRound = allRounds.find((r) =>
+      Object.values(r.scores_by_model || {}).some((s) => Object.keys(s || {}).length)) || round;
+    const scoredRows = roundModelRows(scoredRound, allRounds);
 
     const phase = round.status || '--';
     const html = `
@@ -615,6 +693,26 @@ const RENDERERS = {
       </div>
 
       <div class="block">
+        <h3>model slots <em>round ${round.number ?? '--'} submission + latest score</em></h3>
+        <div class="scroll" style="margin-bottom:8px">
+          <table class="tbl"><thead><tr><th>model</th><th>file</th><th>latest meta</th><th>cwbm</th></tr></thead>
+          <tbody>${slotRows.map((row) => {
+            const latest = latestScoredRound(allRounds, row.key);
+            const sc = (latest?.scores_by_model || {})[row.key] || {};
+            return `<tr>
+              <td>${esc(row.name)}<div class="dim" style="font-size:7px">${esc(row.architecture || '')}</div></td>
+              <td class="dim">${esc(row.file?.filename || 'not uploaded')}</td>
+              <td class="${cls(sc.corr_w_meta_model?.value)}">${latest ? fmt(sc.corr_w_meta_model?.value, 4) : '--'}<div class="dim" style="font-size:7px">${latest ? 'r' + latest.number : 'no print'}</div></td>
+              <td class="${cls(sc.cwbm?.value)}">${latest ? fmt(sc.cwbm?.value, 4) : '--'}</td></tr>`;
+          }).join('')}</tbody></table>
+        </div>
+        <div class="btn-row">
+          ${modelSpecs().map((m) => `<button class="btn ghost" data-model-key="${esc(m.key)}">${esc(m.name)} scores →</button>`).join('')}
+        </div>
+        <div class="hint">Each slot submits its own file. Latest score = newest round with a Numerai print.</div>
+      </div>
+
+      <div class="block">
         <h3>submitted signal <em>${esc(currentFile?.file || 'none')}</em></h3>
         ${!state.submissions ? '<div class="hint">reading signal archive…</div>' : currentFile ? `<div class="stat-grid">
           <div class="stat"><div class="k">rows</div><div class="v">${currentFile.rows}</div><div class="s">unique tickers</div></div>
@@ -630,22 +728,31 @@ const RENDERERS = {
       </div>
 
       <div class="block">
-        <h3>holdout integrity <em>${esc(m.source || '')}</em></h3>
+        <h3>core research holdout <em>${esc(m.source || '')}</em></h3>
         <div class="chart-box"><canvas class="chart" data-h="160" id="core-era"></canvas></div>
-        <div class="legend"><span><i style="background:#39ffd0"></i>ghost-lattice</span>
+        <div class="legend"><span><i style="background:#39ffd0"></i>${esc(m.model || 'ghost-lattice')}</span>
           <span><i style="background:#9b7bff"></i>raw ridge</span></div>
         <div class="stat-grid" style="margin-top:10px">
           <div class="stat"><div class="k">era mean</div><div class="v ${cls(s.mean)}">${fmt(s.mean, 4)}</div><div class="s">unseen holdout</div></div>
           <div class="stat"><div class="k">sharpe</div><div class="v ${cls(s.sharpe)}">${fmt(s.sharpe, 2)}</div><div class="s">${s.n_eras ?? '--'} eras</div></div>
         </div>
+        <div class="hint">Archived core artifact: ${esc(m.model || '--')} · ${m.features ?? '--'} raw features
+          · alpha ${m.alpha ?? '--'} · target ${esc(m.target || '--')}. This is not the live phantom CP28
+          slot or the starlabxai slot. Use the model slots block above for live submissions and Numerai scores.</div>
       </div>
 
       <div class="block">
-        <h3>what is actually scored <em>round ${state.scores?.round ?? '--'}</em></h3>
-        <div class="kv">
-          <div class="k">corr w/ meta</div><div class="v ${cls(corr?.value)}">${fmt(corr?.value, 6)} · ${corr?.percentile != null ? pct(corr.percentile, 2) : '--'}</div>
-          <div class="k">cwbm</div><div class="v ${cls(cwbm?.value)}">${fmt(cwbm?.value, 6)} · ${cwbm?.percentile != null ? pct(cwbm.percentile, 2) : '--'}</div>
-          <div class="k">canon mmc</div><div class="v">${mmc ? fmt(mmc.value, 6) : 'not printed'}</div>
+        <h3>what is actually scored <em>round ${scoredRound?.number ?? '--'}</em></h3>
+        <div class="scroll" style="margin-bottom:8px">
+          <table class="tbl"><thead><tr><th>model</th><th>meta corr</th><th>cwbm</th><th>mmc</th></tr></thead>
+          <tbody>${scoredRows.map((row) => {
+            const sc = { corr_w_meta_model: row.meta, cwbm: row.cwbm, canon_neutral_mmc: row.mmc };
+            return `<tr>
+              <td>${esc(row.name)}</td>
+              <td class="${cls(sc.corr_w_meta_model?.value)}">${fmt(sc.corr_w_meta_model?.value, 6)}</td>
+              <td class="${cls(sc.cwbm?.value)}">${fmt(sc.cwbm?.value, 6)}</td>
+              <td class="${cls(sc.canon_neutral_mmc?.value)}">${sc.canon_neutral_mmc ? fmt(sc.canon_neutral_mmc.value, 6) : '--'}</td></tr>`;
+          }).join('')}</tbody></table>
         </div>
         <div class="hint">Only NCORR and NMMC pay. corr_w_meta_model and cwbm are
           similarity diagnostics — low values flag independence, not profit.</div>
@@ -659,6 +766,7 @@ const RENDERERS = {
           { values: per.map((r) => r.gl), color: '#39ffd0' },
           { values: per.map((r) => r.ridge), color: '#9b7bff', glow: false },
         ], { height: 160, labels: per.map((r) => (r.date || '').slice(2, 7)) });
+        $$('[data-model-key]').forEach((btn) => btn.addEventListener('click', () => openModelScores(btn.dataset.modelKey)));
       },
     };
   },
@@ -874,13 +982,26 @@ const RENDERERS = {
   /* ---------------------------------------------------------------- scores */
   scores() {
     const d = state.scores;
-    const rounds = (state.rounds?.rounds || []).filter((r) => r.submission
+    const allRounds = state.rounds?.rounds || [];
+    const rounds = allRounds.filter((r) => r.submission
       || Object.values(r.submissions || {}).some(Boolean)
       || ['scoring', 'resolved'].includes(r.status));
     const options = rounds.map((r) => `<option value="${r.number}" ${r.number === state.selectedRound ? 'selected' : ''}>round ${r.number} · ${r.status}</option>`).join('');
+    const modelOptions = modelSpecs().map((m) =>
+      `<option value="${esc(m.key)}" ${m.key === state.modelKey ? 'selected' : ''}>${esc(m.name)}</option>`).join('');
+    const selectors = `<div class="split">
+      <div class="field"><label>round</label><select class="input" id="score-round">${options}</select></div>
+      <div class="field"><label>model slot</label><select class="input" id="score-model">${modelOptions}</select></div>
+    </div>`;
     if (!d || d.error) {
+      const selRound = rounds.find((r) => r.number === state.selectedRound)
+        || allRounds.find((r) => r.number === state.selectedRound) || allRounds[0] || null;
       return {
-        html: `<div class="field"><label>round</label><select class="input" id="score-round">${options}</select></div>
+        html: `${selectors}
+          <div class="block">
+            <h3>models in round ${selRound?.number ?? '--'} <em>submission + latest score</em></h3>
+            ${modelsTableHtml(roundModelRows(selRound, allRounds))}
+          </div>
           <div class="note bad">${esc(d?.error || 'scores unavailable')}</div>`,
         mount() {
           bindScoreSelect();
@@ -896,6 +1017,7 @@ const RENDERERS = {
       : '—';
     const latest = d.scores || [];
     const fieldOf = (scores, name) => (scores || []).find((s) => s.field === name);
+    const roundEntry = allRounds.find((r) => r.number === d.round) || null;
     const seriesNames = Object.keys(d.series || {});
     const canon = d.canon || {};
     const canonMetrics = canon.metrics || [];
@@ -920,9 +1042,9 @@ const RENDERERS = {
       </div>`).join('') || '<div class="stat"><div class="k">scores</div><div class="v">--</div><div class="s">nothing printed yet</div></div>';
 
     const html = `
-      <div class="field"><label>round</label><select class="input" id="score-round">${options}</select></div>
+      ${selectors}
       <div class="note">
-        <b>Round ${d.round}</b> · ${esc(d.status || '')} · ${d.round_resolved ? 'resolved' : 'unresolved'}<br>
+        <b>${esc(d.model_name || modelLabel(state.modelKey))} · Round ${d.round}</b> · ${esc(d.status || '')} · ${d.round_resolved ? 'resolved' : 'unresolved'}<br>
         Scores begin ${esc(when(d.score_time))} · resolves ${esc(when(d.resolve_time))}<br>
         ${canonMetrics.length
           ? `Canon configs print from ${esc(when(canon.start))} and finalise ${esc(when(canon.end))}.`
@@ -934,25 +1056,12 @@ const RENDERERS = {
 
       <div class="block">
         <h3>models in round ${d.round} <em>submission + latest score</em></h3>
-        <div class="scroll">
-          <table class="tbl"><thead><tr><th>model</th><th>file</th><th>meta corr</th><th>cwbm</th><th>mmc</th></tr></thead>
-          <tbody>${(d.models || []).map((m) => {
-            const find = (n) => fieldOf(m.scores, n);
-            const meta = find('corr_w_meta_model');
-            const cw = find('cwbm');
-            const mmc = find('canon_neutral_mmc') || find('neutral_mmc');
-            return `<tr><td>${esc(m.name)}</td>
-              <td class="dim">${esc(m.file?.filename || (m.submitted ? 'submitted' : 'no file'))}</td>
-              <td class="${cls(meta?.value)}">${fmt(meta?.value, 4)}</td>
-              <td class="${cls(cw?.value)}">${fmt(cw?.value, 4)}</td>
-              <td class="${cls(mmc?.value)}">${fmt(mmc?.value, 4)}</td></tr>`;
-          }).join('') || '<tr><td colspan="5" class="dim">no model data</td></tr>'}</tbody></table>
-        </div>
-        <div class="hint">Each slot is scored on its own submission. Values are the latest prints Numerai reports for round ${d.round}.</div>
+        ${modelsTableHtml(roundModelRows(roundEntry, allRounds, (d.models || []).length ? d.models : null))}
+        <div class="hint">Each slot is scored on its own submission. Use the model slot selector above to load that slot's detailed score. Values are the latest prints Numerai reports for round ${d.round}.</div>
       </div>
 
       ${canonMetrics.length ? `<div class="block">
-        <h3>canonical scoreboard <em>${canonPrinted.length ? 'printing' : 'waiting'}</em></h3>
+        <h3>canonical scoreboard <em>${esc(d.model_name || modelLabel(state.modelKey))} · ${canonPrinted.length ? 'printing' : 'waiting'}</em></h3>
         <div class="stat-grid">${canonCards}</div>
         <div class="hint" id="score-live">${canonPrinted.length
           ? 'Canonical values printed · updates stop after the first day.'
@@ -962,7 +1071,7 @@ const RENDERERS = {
       </div>` : ''}
 
       <div class="block">
-        <h3>latest prints <em>${esc(when(d.checked_utc))}</em></h3>
+        <h3>latest prints <em>${esc(d.model_name || modelLabel(state.modelKey))} · ${esc(when(d.checked_utc))}</em></h3>
         <div class="stat-grid">${cards}</div>
       </div>
 
@@ -1475,16 +1584,37 @@ async function swapFile(ev) {
 }
 
 function bindScoreSelect() {
-  $('#score-round')?.addEventListener('change', async (e) => {
-    const n = Number(e.target.value);
+  const load = async (n) => {
+    if (!n) return;
     state.selectedRound = n;
     try {
-      state.scores = await getJSON(`/api/scores?round=${n}`, 60000);
+      state.scores = await getJSON(`/api/scores?round=${n}&model=${encodeURIComponent(state.modelKey)}`, 60000);
       openSection('scores');
     } catch (err) {
       toast(err.message, true);
     }
+  };
+  $('#score-round')?.addEventListener('change', (e) => load(Number(e.target.value)));
+  $('#score-model')?.addEventListener('change', (e) => {
+    state.modelKey = e.target.value;
+    const n = Number($('#score-round')?.value) || state.selectedRound;
+    if (n) load(n); else openSection('scores');
   });
+}
+
+async function openModelScores(key) {
+  state.modelKey = key;
+  const all = state.rounds?.rounds || [];
+  const scored = latestScoredRound(all, key);
+  const n = scored?.number || state.selectedRound || state.round;
+  if (!n) { openSection('scores'); return; }
+  state.selectedRound = n;
+  try {
+    state.scores = await getJSON(`/api/scores?round=${n}&model=${encodeURIComponent(key)}`, 60000);
+  } catch (err) {
+    state.scores = { error: err.message, round: n };
+  }
+  openSection('scores');
 }
 
 // A transient boot failure (or an aborted fetch) leaves the panel dead; keep
@@ -1499,7 +1629,7 @@ function retryScores(round) {
       return;
     }
     try {
-      const d = await getJSON(`/api/scores?round=${round}`, 60000);
+      const d = await getJSON(`/api/scores?round=${round}&model=${encodeURIComponent(state.modelKey)}`, 60000);
       clearInterval(state.scoreTimer);
       state.scoreTimer = null;
       state.scores = d;
@@ -1521,7 +1651,7 @@ function startScorePoll(d) {
 
   state.scoreTimer = setInterval(async () => {
     try {
-      const next = await getJSON(`/api/scores?round=${d.round}&live=1`, 30000);
+      const next = await getJSON(`/api/scores?round=${d.round}&model=${encodeURIComponent(state.modelKey)}&live=1`, 30000);
       const printed = next.canon?.printed || [];
       const host = $('#score-live');
       if (printed.length) {
@@ -1544,7 +1674,7 @@ async function loadRoundScores(number, target) {
   const host = $(target);
   if (host) host.innerHTML = '<div class="hint">reading Numerai score rows…</div>';
   try {
-    const d = await getJSON(`/api/scores?round=${number}`, 60000);
+    const d = await getJSON(`/api/scores?round=${number}&model=${encodeURIComponent(state.modelKey)}`, 60000);
     state.scores = d;
     if (target === '#round-series') renderRoundSeries(number, '#round-series');
     else openSection('scores');
