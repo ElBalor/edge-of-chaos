@@ -381,6 +381,7 @@ const CORE_LOAD = [
   ['config', '/api/config'],
   ['overview', '/api/overview'],
   ['model', '/api/model'],
+  ['backtest', '/api/backtest'],
   ['rounds', '/api/rounds?limit=14'],
 ];
 const REST_LOAD = [
@@ -392,7 +393,7 @@ const REST_LOAD = [
 ];
 const LABELS = {
   config: 'handshake', overview: 'account uplink', model: 'lattice memory',
-  rounds: 'round ledger', ortho: 'orthogonality scan',
+  backtest: 'tree backtest', rounds: 'round ledger', ortho: 'orthogonality scan',
   valortho: 'validation similarity',
   lb: 'peer constellation', submissions: 'signal archive',
 };
@@ -655,8 +656,12 @@ function openSection(key, opts = {}) {
 /* ------------------------------------------------------------------ core */
 const RENDERERS = {
   core() {
-    const m = state.model || {};
-    const s = m.scores || {};
+    const bt = state.backtest || {};
+    const btTree = bt.tree || {};
+    const btBase = bt.baselines || [];
+    const btBest = btBase[0] || {};
+    const btStar = btBase.find((b) => b.key && b.key[0] === 'starlabxai') || {};
+    const btPos = (t) => (t.folds ? `${Math.round((t.pos || 0) * t.folds)}/${t.folds} folds > 0` : 'folds > 0');
     const round = state.rounds?.rounds?.find((r) => r.number === state.round)
       || state.rounds?.rounds?.[0] || {};
     const files = state.submissions?.files || [];
@@ -728,17 +733,21 @@ const RENDERERS = {
       </div>
 
       <div class="block">
-        <h3>core research holdout <em>${esc(m.source || '')}</em></h3>
+        <h3>gap-17 walk-forward backtest <em>${esc(bt.source || 'numerai_v6_complex_tree_test.json')}</em></h3>
         <div class="chart-box"><canvas class="chart" data-h="160" id="core-era"></canvas></div>
-        <div class="legend"><span><i style="background:#39ffd0"></i>${esc(m.model || 'ghost-lattice')}</span>
-          <span><i style="background:#9b7bff"></i>raw ridge</span></div>
+        <div class="legend"><span><i style="background:#39ffd0"></i>phantom tree (${esc(btTree.key?.[0] || '--')})</span>
+          <span><i style="background:#9b7bff"></i>starlabxai ridge</span>
+          <span><i style="background:#ffb347"></i>old phantom ridge (live config)</span></div>
         <div class="stat-grid" style="margin-top:10px">
-          <div class="stat"><div class="k">era mean</div><div class="v ${cls(s.mean)}">${fmt(s.mean, 4)}</div><div class="s">unseen holdout</div></div>
-          <div class="stat"><div class="k">sharpe</div><div class="v ${cls(s.sharpe)}">${fmt(s.sharpe, 2)}</div><div class="s">${s.n_eras ?? '--'} eras</div></div>
+          <div class="stat"><div class="k">phantom tree</div><div class="v ${cls(btTree.corr)}">${fmt(btTree.corr, 4)}</div><div class="s">mean corr · ${btPos(btTree)}</div></div>
+          <div class="stat"><div class="k">sharpe</div><div class="v ${cls(btTree.sharpe)}">${fmt(btTree.sharpe, 2)}</div><div class="s">tree · ${btTree.folds ?? '--'} folds</div></div>
+          <div class="stat"><div class="k">best ridge</div><div class="v ${cls(btBest.corr)}">${fmt(btBest.corr, 4)}</div><div class="s">alpha ${esc(btBest.key?.[2] ?? '--')} · cap ${esc(btBest.key?.[1] ?? '--')}</div></div>
+          <div class="stat"><div class="k">starlabxai ridge</div><div class="v ${cls(btStar.corr)}">${fmt(btStar.corr, 4)}</div><div class="s">mean corr · ${btPos(btStar)}</div></div>
         </div>
-        <div class="hint">Archived core artifact: ${esc(m.model || '--')} · ${m.features ?? '--'} raw features
-          · alpha ${m.alpha ?? '--'} · target ${esc(m.target || '--')}. This is not the live phantom CP28
-          slot or the starlabxai slot. Use the model slots block above for live submissions and Numerai scores.</div>
+        <div class="hint">${esc(bt.setup?.n_folds ?? '--')} test blocks of 4 eras
+          (${esc((bt.setup?.test_span || []).join(' .. ') || '--')}) with a ${esc(bt.setup?.gap ?? '--')}-era label gap,
+          ${esc(bt.setup?.features || 'CP28 observables, projection OFF')}, target_jupiter_60.
+          This is a backtest, not live scores. Live slot scores are in the block above.</div>
       </div>
 
       <div class="block">
@@ -761,11 +770,14 @@ const RENDERERS = {
     return {
       html,
       mount() {
-        const per = m.per_era || [];
-        lineChart($('#core-era'), [
-          { values: per.map((r) => r.gl), color: '#39ffd0' },
-          { values: per.map((r) => r.ridge), color: '#9b7bff', glow: false },
-        ], { height: 160, labels: per.map((r) => (r.date || '').slice(2, 7)) });
+        const ch = (state.backtest || {}).chart || {};
+        if ((ch.labels || []).length) {
+          lineChart($('#core-era'), [
+            { values: ch.tree || [], color: '#39ffd0', dots: true },
+            { values: ch.starlabxai || [], color: '#9b7bff', glow: false, dots: true },
+            { values: ch.phantom_live || [], color: '#ffb347', glow: false, dots: true },
+          ], { height: 160, labels: (ch.labels || []).map((d) => String(d).slice(2, 7)) });
+        }
         $$('[data-model-key]').forEach((btn) => btn.addEventListener('click', () => openModelScores(btn.dataset.modelKey)));
       },
     };

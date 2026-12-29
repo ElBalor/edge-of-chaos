@@ -365,6 +365,64 @@ def model() -> JSONResponse:
     })
 
 
+@app.get("/api/backtest")
+def backtest() -> JSONResponse:
+    """Gap-17 walk-forward backtest of the phantom tree and ridge baselines."""
+    path = PHANTOM / "numerai_v6_complex_tree_test.json"
+    if not path.exists():
+        raise HTTPException(404, "complex tree backtest JSON not found")
+
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    setup = raw.get("setup") or {}
+    summary = raw.get("summary") or {}
+
+    def slim(e: Dict[str, Any]) -> Dict[str, Any]:
+        return {k: e.get(k) for k in
+                ("key", "corr", "median", "fnc", "sharpe", "min_fold", "pos", "folds")}
+
+    trees = sorted((slim(e) for e in summary.get("complex_tree") or []),
+                   key=lambda e: e.get("corr") or 0, reverse=True)
+    base = sorted((slim(e) for e in summary.get("baselines") or []),
+                  key=lambda e: e.get("corr") or 0, reverse=True)
+
+    folds = [f.get("test_eras") or [] for f in setup.get("folds") or []]
+    best_cfg = (trees[0]["key"] or [None])[0] if trees and trees[0].get("key") else None
+
+    def rows(entries, **want):
+        out = [r for r in entries
+               if all(r.get(k) == v for k, v in want.items())]
+        out.sort(key=lambda r: r.get("fold", 0))
+        return out
+
+    tree_rows = rows(raw.get("complex_tree") or [], cfg=best_cfg)
+    star_rows = rows(raw.get("baselines") or [], model="starlabxai", cap=40, alpha=1000.0)
+    live_rows = rows(raw.get("baselines") or [], model="phantom_ridge", cap=40, alpha=1000.0)
+
+    first = folds[0][0] if folds and folds[0] else None
+    last = folds[-1][-1] if folds and folds[-1] else None
+    return JSONResponse({
+        "source": path.name,
+        "setup": {
+            "gap": setup.get("gap"),
+            "train_span": setup.get("train_span"),
+            "features": setup.get("features"),
+            "pool_cap": setup.get("pool_cap"),
+            "pool_shape": setup.get("pool_shape"),
+            "n_folds": len(folds),
+            "test_span": [first, last] if first and last else None,
+        },
+        "tree": trees[0] if trees else None,
+        "baselines": base,
+        "chart": {
+            "labels": [eras[0] if eras else str(i + 1)
+                       for i, eras in enumerate(folds)],
+            "tree": [r.get("corr") for r in tree_rows],
+            "starlabxai": [r.get("corr") for r in star_rows],
+            "phantom_live": [r.get("corr") for r in live_rows],
+        },
+    })
+
+
 # ---------------------------------------------------------------------------
 # Account
 # ---------------------------------------------------------------------------
