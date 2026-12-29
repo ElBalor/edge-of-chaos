@@ -531,10 +531,16 @@ The writer refuses a live snapshot older than 7 days. That gate exists because
 the previous path had no such check and shipped a file for a round that had
 already closed.
 
-The second live slot is the CP28 model. `generate_round1409.py --refit` builds
-`submissions/phantom_round<N>.csv`, standardises the 10,092 CP28 features with
-the readout mean/std, checks ticker coverage and writes the meta file. Upload
-it to the phantom model id. Latest phantom slots:
+The second live slot is the CP28 model. Since round 1430 it uses the complex
+boosted decision tree readout (`generate_tree_live.py --round N`): depth 3,
+50 trees, shrinkage 0.02, shrinking leaves with lam 20, readout cap 40 rows
+per era (680 rows over the last 17 labeled eras), projection OFF, wrapped
+phase features OFF. This config scored +0.0495 mean per-era Spearman in the
+gap-17 backtest (6/8 folds positive; see `COMPLEX_TREE_FINDINGS.md`). It builds
+`submissions/phantom_round<N>.csv` and checks ticker coverage against the
+round example before writing the meta file. Upload it to the phantom model id.
+The earlier standardised ridge readout (`generate_round1409.py --refit`) is
+kept as a fallback. Latest phantom slots:
 
 - round 1424: `phantom_round1424.csv`, 7,022 rows, id `6c9685c6-…`
 - round 1427: `phantom_round1427.csv`, 7,009 rows, id `278ee923-…`
@@ -544,7 +550,8 @@ it to the phantom model id. Latest phantom slots:
 
 The other live slot (`starlabxai`) is the plain ridge readout on 100 raw
 features. No old tanh Ghost-Lattice is in a live slot right now; the live
-pair is CP28 and the ridge baseline.
+pair is the CP28 complex tree and the ridge baseline. Both slots submit once
+per open round; each model slot carries its own stake.
 
 | round | file | tickers | Spearman vs example |
 |---|---|---|---|

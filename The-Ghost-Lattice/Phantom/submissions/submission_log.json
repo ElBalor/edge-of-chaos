@@ -6,7 +6,7 @@
     },
     "phantom": {
       "model_id": "e0fb9591-2169-4c2a-8644-1df5f576da09",
-      "architecture": "phantom-cp28-multiscale (projection off)"
+      "architecture": "phantom-complex-tree-cp28 (projection off)"
     }
   },
   "submissions": [
@@ -147,6 +147,25 @@
       "rows": 6989,
       "status": "submitted",
       "note": "standardised CP28 readout"
+    },
+    {
+      "round": 1430,
+      "model": "starlabxai",
+      "file": "live_round1430.csv",
+      "submission_id": "d883c8c1-ef18-4e4a-9837-8adf6fc39b23",
+      "live_era": "2026-12-28",
+      "rows": 6986,
+      "status": "submitted"
+    },
+    {
+      "round": 1430,
+      "model": "phantom",
+      "file": "phantom_round1430.csv",
+      "submission_id": "30db802d-9355-4238-9501-61bd24792f88",
+      "live_era": "2026-12-28",
+      "rows": 6986,
+      "status": "submitted",
+      "note": "complex tree readout, depth3 50 trees eta0.02 cap40"
     }
   ]
 }

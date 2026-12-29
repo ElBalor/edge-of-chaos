@@ -100,7 +100,7 @@ MODELS = (
     {"key": "starlabxai", "name": "starlabxai", "model_id": MODEL_ID,
      "architecture": "phantom-ridge-readout"},
     {"key": "phantom", "name": "phantom", "model_id": PHANTOM_MODEL_ID,
-     "architecture": "phantom-cp28-multiscale (projection off)"},
+     "architecture": "complex-tree CP28 readout (projection off)"},
 )
 
 

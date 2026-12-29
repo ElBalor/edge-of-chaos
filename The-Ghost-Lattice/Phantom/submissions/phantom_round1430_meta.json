@@ -1,0 +1,68 @@
+{
+  "model": "phantom-complex-tree-cp28",
+  "architecture": "complex boosted decision tree on CP28 (projection off)",
+  "round": 1430,
+  "projection": false,
+  "alpha": null,
+  "features": 100,
+  "window": 5,
+  "feature_columns": 10092,
+  "tree": {
+    "max_depth": 3,
+    "n_trees": 50,
+    "eta": 0.02,
+    "subsample_era": 0.8,
+    "subsample_features": 0.5,
+    "max_features_per_node": 256,
+    "min_child_samples": 10,
+    "lam": 20.0,
+    "n_cuts": 7,
+    "use_phase_features": false,
+    "projection": false,
+    "rng_seed": 42,
+    "res_cfg": {
+      "seed": 42,
+      "rho": 0.6,
+      "projection": false,
+      "window": 5,
+      "n_taps": 4
+    }
+  },
+  "tree_info": {
+    "mean_leaves": 7.64,
+    "mse_before": 0.04916252162629758,
+    "mse_after": 0.04313053351146091,
+    "phase_splits": 0,
+    "obs_splits": 332
+  },
+  "readout_rows": 1020,
+  "readout_rows_used": 680,
+  "readout_cap": 40,
+  "readout_seed": 28,
+  "readout_span": [
+    "2026-05-01",
+    "2026-11-20"
+  ],
+  "readout_eras": [
+    "2026-05-01",
+    "2026-08-21"
+  ],
+  "readout_era_count": 17,
+  "live_era": "2026-12-28",
+  "live_rows": 6986,
+  "checks": {
+    "rows": 6986,
+    "unique_tickers": 6986,
+    "no_duplicates": true,
+    "no_nan": true,
+    "signal_min": 0.000143143429716576,
+    "signal_max": 1.0,
+    "in_unit_interval": true,
+    "example_tickers": 6986,
+    "only_in_submission": 0,
+    "only_in_example": 0
+  },
+  "written_utc": "2026-12-29T19:34:58.011056+00:00",
+  "seconds": 24.7,
+  "submission_id": "30db802d-9355-4238-9501-61bd24792f88"
+}

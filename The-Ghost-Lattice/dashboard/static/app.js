@@ -78,7 +78,7 @@ function statusTone(status) {
 /* ------------------------------------------------------------------ models */
 const DEFAULT_MODELS = [
   { key: 'starlabxai', name: 'starlabxai', architecture: 'phantom-ridge-readout' },
-  { key: 'phantom', name: 'phantom', architecture: 'phantom-cp28-multiscale (projection off)' },
+  { key: 'phantom', name: 'phantom', architecture: 'complex-tree CP28 readout (projection off)' },
 ];
 
 function modelSpecs() {
